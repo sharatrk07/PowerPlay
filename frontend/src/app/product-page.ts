@@ -4,12 +4,13 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { Router, RouterLink } from '@angular/router';
 import { AnimeViewer, animeJersey } from './anime-viewer';
 import { Auth } from './auth';
+import { Icon } from './icon';
 import { ProductDetail, ProductPage as Page, teamName } from './models';
 import { ProductCard } from './product-card';
 
 @Component({
   selector: 'app-product-page',
-  imports: [CurrencyPipe, RouterLink, ProductCard, AnimeViewer],
+  imports: [CurrencyPipe, RouterLink, ProductCard, AnimeViewer, Icon],
   template: `
     <p><a routerLink="/shop">Back to shop</a></p>
     @if (product.error()) {
@@ -52,7 +53,7 @@ import { ProductCard } from './product-card';
             @if (selected(); as v) {
               <span class="muted small">{{ v.stock < 5 ? 'Only ' + v.stock + ' left' : 'In stock' }}</span>
             }
-            <button class="primary" (click)="add()">Add to cart</button>
+            <button class="primary with-icon" (click)="add()"><app-icon name="cart-add" />Add to cart</button>
             <p role="status">{{ message() }} @if (added()) { <a routerLink="/cart">View cart</a> }</p>
           </section>
         </div>

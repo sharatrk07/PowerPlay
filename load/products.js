@@ -12,7 +12,7 @@ export const options = {
 
 const paths = [
   '/api/v1/products',
-  '/api/v1/products?category=jerseys',
+  '/api/v1/products?category=jersey',
   '/api/v1/products?q=jersey&sort=cheapest',
   '/api/v1/products?page=1',
 ];
