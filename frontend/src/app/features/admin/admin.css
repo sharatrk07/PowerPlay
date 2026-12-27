@@ -1,0 +1,10 @@
+.admin-card {
+  gap: 8px;
+}
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 920px;
+  margin: auto;
+}

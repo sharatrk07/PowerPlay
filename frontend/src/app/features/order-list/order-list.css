@@ -1,0 +1,19 @@
+.order-row {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.order-row:hover {
+  border-color: var(--link);
+  color: var(--text);
+}
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin: auto;
+}
+:host p.panel {
+  margin: 0;
+}

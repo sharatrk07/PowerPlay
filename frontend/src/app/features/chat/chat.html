@@ -1,0 +1,39 @@
+@if (open()) {
+  <section class="chat panel" aria-label="Shopping assistant" (keydown.escape)="open.set(false)">
+    <div class="top">
+      <span class="who"><app-bot-icon class="small" /><strong>Shop assistant</strong></span>
+      <button class="icon-button" aria-label="Close chat" (click)="open.set(false)"><app-icon name="close" /></button>
+    </div>
+    <div class="log" #log aria-live="polite">
+      @for (m of messages(); track $index) {
+        <div class="bubble" [class.mine]="m.mine">{{ m.text }}</div>
+        @if (!m.mine) {
+          @for (p of m.products; track p.id) {
+            <a class="hit" [routerLink]="['/products', p.id]" (click)="navigated()">
+              @if (p.image) { <img [src]="p.image" alt=""> }
+              <span>{{ p.name }}<br><strong>{{ p.pricePaise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</strong></span>
+            </a>
+          }
+          @if (m.link) { <a class="go" [routerLink]="m.link.path" (click)="navigated()">{{ m.link.label }}</a> }
+          @if ($last) {
+            <div class="chips">
+              @for (c of m.chips; track c) { <button (click)="send(c)">{{ c }}</button> }
+            </div>
+          }
+        }
+      }
+      @if (offline()) {
+        <div class="bubble">The assistant is offline. <button (click)="connect()">Try again</button></div>
+      }
+    </div>
+    <form (submit)="$event.preventDefault(); send(box.value); box.value = ''">
+      <input #box maxlength="300" placeholder="Ask about products or orders" aria-label="Message">
+      <button class="primary" [disabled]="offline()">Send</button>
+    </form>
+  </section>
+} @else {
+  <button class="chat-toggle" aria-label="Open shop assistant" (click)="start()">
+    <app-bot-icon />
+    <span class="tip" aria-hidden="true">Ask me</span>
+  </button>
+}

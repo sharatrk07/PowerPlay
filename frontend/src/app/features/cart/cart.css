@@ -1,0 +1,18 @@
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stepper button {
+  width: 38px;
+  padding: 8px 0;
+}
+.amount {
+  min-width: 80px;
+  text-align: right;
+}
+:host {
+  display: block;
+  max-width: 1000px;
+  margin: auto;
+}

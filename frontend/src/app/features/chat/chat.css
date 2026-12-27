@@ -1,0 +1,142 @@
+.chat-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 10px;
+  background: linear-gradient(144deg, #af40ff, #5b42f3 50%, #00a9c4);
+  border: 2px solid #fff;
+  box-shadow: 0 8px 22px #0006;
+  cursor: pointer;
+}
+/* the same colours on hover, so the robot never fades: it grows, glows and shows its label */
+.chat-toggle:not(:disabled):hover,
+.chat-toggle:focus-visible {
+  border-color: #fff;
+  transform: scale(1.1);
+  box-shadow:
+    0 0 0 5px #5b42f366,
+    0 10px 26px #0007;
+}
+.tip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  translate: 0 -50%;
+  white-space: nowrap;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #151a2d;
+  color: #fff;
+  border: 1px solid #ffffff55;
+  font-weight: 600;
+  font-size: 0.85rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.chat-toggle:hover .tip,
+.chat-toggle:focus-visible .tip {
+  opacity: 1;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+app-bot-icon.small {
+  width: 36px;
+  height: 36px;
+  padding: 4px;
+  border-radius: 50%;
+  background: linear-gradient(144deg, #af40ff, #5b42f3 50%, #00a9c4);
+}
+.chat {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  width: 360px;
+  height: min(560px, calc(100dvh - 36px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  margin: 0;
+  box-shadow: 0 12px 40px #0007;
+}
+@media (max-width: 480px) {
+  .chat {
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overscroll-behavior: contain;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 90%;
+  background: var(--raised);
+  border-radius: 14px;
+  padding: 9px 12px;
+  white-space: pre-line;
+}
+.bubble.mine {
+  align-self: flex-end;
+  background: var(--brand);
+  color: #fff;
+}
+.hit {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  flex: none;
+}
+.hit img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+}
+.go {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+form {
+  display: flex;
+  gap: 8px;
+}
+form input {
+  flex: 1;
+  min-width: 0;
+}

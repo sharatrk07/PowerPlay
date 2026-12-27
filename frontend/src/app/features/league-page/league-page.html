@@ -1,0 +1,24 @@
+<section class="banner">
+  <p>Ten cities. Ten captains.</p>
+  <h1>T20 <span>League</span></h1>
+  <p>Pick your team, then put your name and number on the jersey.</p>
+</section>
+@if (league.error()) {
+  <p role="alert">Could not load the teams. Please try again.</p>
+} @else {
+  <ul class="cards">
+    @for (team of teams(); track team.code; let i = $index) {
+      <li [style.--c]="team.primary_colour" [style.--d]="team.dark_colour" [style.--s]="team.second_colour" [style.--a]="team.accent_colour"
+          [style.animation-delay.ms]="i * 80">
+        <a [routerLink]="['/t20', team.code]">
+          <svg class="crest" viewBox="-42 -42 84 84" aria-hidden="true"><path [attr.d]="team.crest_path"/></svg>
+          <img class="player" src="/players/{{ team.code }}.webp" alt="" width="400" height="460" loading="lazy">
+          <span class="name">{{ team.name }}</span>
+          <span class="go">Customise jersey →</span>
+        </a>
+      </li>
+    } @empty {
+      <li class="wait">Loading teams…</li>
+    }
+  </ul>
+}

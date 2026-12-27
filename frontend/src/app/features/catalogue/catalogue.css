@@ -1,0 +1,21 @@
+.shop-head {
+  margin-bottom: 18px;
+}
+.shop {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.pager {
+  justify-content: center;
+  margin-top: 24px;
+}
+@media (max-width: 800px) {
+  .shop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shop aside {
+    order: 2;
+  }
+}

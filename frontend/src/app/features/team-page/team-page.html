@@ -1,0 +1,60 @@
+@if (league.error()) {
+  <p role="alert">Could not load the teams. Please try again.</p>
+} @else if (team(); as t) {
+  <nav class="top" aria-label="T20 League teams">
+    <a routerLink="/t20">← All teams</a>
+    <span class="spacer"></span>
+    <a [routerLink]="['/t20', neighbour(-1).code]">‹ {{ neighbour(-1).name }}</a>
+    <a [routerLink]="['/t20', neighbour(1).code]">{{ neighbour(1).name }} ›</a>
+  </nav>
+  <section class="custom" [style.--c]="t.primary_colour" [style.--s]="t.second_colour" [style.--a]="t.accent_colour">
+    <header>
+      <h1>{{ t.name }}</h1>
+      <span>{{ player().role }} · {{ player().first_name }} {{ player().last_name }}</span>
+    </header>
+    <div class="stage">
+      <div #host class="canvas"></div>
+      @if (state() !== 'ready') {
+        <img src="/players/{{ t.code }}.webp" alt="{{ player().first_name }} {{ player().last_name }}">
+        <p role="status">{{ state() === 'loading' ? 'Loading the 3D player…' : '3D is not available in this browser.' }}</p>
+      } @else {
+        <button type="button" class="turn left" aria-label="Turn left" (click)="turn(-1)">‹</button>
+        <button type="button" class="turn right" aria-label="Turn right" (click)="turn(1)">›</button>
+      }
+    </div>
+    <aside>
+      <div class="panel">
+        <h2>Name and number</h2>
+        <div class="row">
+          <input aria-label="Name on jersey" placeholder="Your name" maxlength="10" [value]="typed()"
+                 (input)="setName($any($event.target))" (focus)="show('back')">
+          <input class="num" aria-label="Number" inputmode="numeric" maxlength="2" [value]="number()"
+                 (input)="setNumber($any($event.target))" (focus)="show('back')">
+        </div>
+      </div>
+      <div class="panel">
+        <h2>View</h2>
+        <div class="row">
+          @for (v of views; track v) {
+            <button type="button" [attr.aria-pressed]="view() === v" (click)="show(v)">{{ v }}</button>
+          }
+          <button type="button" (click)="replay()">↻ Replay</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Size</h2>
+        <div class="row" role="group" aria-label="Size">
+          @for (s of t.sizes; track s.id) {
+            <button type="button" [attr.aria-pressed]="size() === s.id" [disabled]="s.stock < 1" (click)="choose(s.id)">{{ s.size }}</button>
+          }
+        </div>
+        <p class="price">{{ t.sizes[0]?.price_paise! / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}
+          <small>Prints {{ printName() }} {{ number() }}</small></p>
+        <button type="button" class="add" (click)="addToCart()">Add to cart</button>
+        <p role="status">{{ message() }} @if (added()) { <a routerLink="/cart">View cart →</a> }</p>
+      </div>
+    </aside>
+  </section>
+} @else {
+  <p>Loading teams…</p>
+}

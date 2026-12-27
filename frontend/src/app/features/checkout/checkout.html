@@ -1,0 +1,25 @@
+<h1>Checkout</h1>
+<a routerLink="/cart">Back to cart</a>
+<div class="split">
+  <div class="column">
+    @if (addresses.hasValue()) {
+      @for (a of addresses.value(); track a.id) {
+        <section class="panel cart-line">
+          <span class="grow">{{ a.line1 }}, {{ a.city }} {{ a.pincode }}</span>
+          <button class="primary" [disabled]="busy()" (click)="place(a.id)">Deliver here</button>
+        </section>
+      } @empty {
+        <p class="panel">Add your delivery address to continue.</p>
+      }
+    }
+  </div>
+  <form class="panel" (submit)="$event.preventDefault(); save(line1.value, city.value, state.value, pin.value)">
+    <h2>New address</h2>
+    <input #line1 placeholder="Street address" aria-label="Street address" required>
+    <input #city placeholder="City" aria-label="City" required>
+    <input #state placeholder="State" aria-label="State" required>
+    <input #pin placeholder="6-digit pincode" aria-label="Pincode" required pattern="[0-9]{6}" inputmode="numeric">
+    <button type="submit">Save address</button>
+  </form>
+</div>
+<p role="alert">{{ message() }}</p>

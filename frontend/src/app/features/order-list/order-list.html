@@ -1,0 +1,14 @@
+<h1>Your orders</h1>
+@if (orders.hasValue()) {
+  @for (o of orders.value(); track o.id) {
+    <a class="panel order-row" [routerLink]="['/orders', o.id]">
+      <span><strong>Order {{ o.id }}</strong><br><span class="muted small">{{ o.created_at | date: 'mediumDate' }}</span></span>
+      <app-status [status]="o.status" />
+      <strong>{{ o.total_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+    </a>
+  } @empty {
+    <p class="panel">No orders yet. <a routerLink="/shop">Browse products</a></p>
+  }
+} @else if (orders.error()) {
+  <p>Log in to see your orders.</p>
+}

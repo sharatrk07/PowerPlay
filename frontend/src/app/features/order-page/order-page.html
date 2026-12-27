@@ -1,0 +1,30 @@
+<a routerLink="/orders">All orders</a>
+@if (order.hasValue()) {
+  <div class="row"><h1>Order {{ order.value().id }}</h1><app-status [status]="order.value().status" /></div>
+  @if (step(order.value().status); as reached) {
+    <ol class="steps" aria-label="Order progress">
+      @for (name of stepNames; track name; let n = $index) {
+        <li [class.done]="n < reached">{{ name }}</li>
+      }
+    </ol>
+  }
+  <section class="panel">
+    @for (i of order.value().items; track i.id) {
+      <div class="line">
+        <span>{{ i.quantity }} x {{ i.name }} ({{ i.size }}{{ i.custom_name ? ', ' + i.custom_name + ' ' + i.custom_number : '' }})</span>
+        <span>{{ i.quantity * i.unit_price_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+      </div>
+    }
+    <div class="line total"><span>Total</span><span>{{ order.value().total_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+  </section>
+  @if (order.value().status === 'PENDING_PAYMENT') {
+    <p>Items are held until {{ order.value().expires_at | date: 'shortTime' }}.</p>
+    <button class="primary" [disabled]="busy()" (click)="pay()">{{ busy() ? 'Please wait...' : 'Pay (test, no real money)' }}</button>
+  }
+  @if (order.value().status === 'REFUND_REQUIRED') {
+    <p>Your payment arrived after the items were released. It is marked for a refund.</p>
+  }
+  <p role="alert">{{ message() }}</p>
+} @else if (order.error()) {
+  <p>Could not load this order.</p>
+}

@@ -4,6 +4,9 @@ import { Kit, PlayerMeta, createPlayer } from './player3d';
 
 const HOLD = 600, TURN = 2100, FOLD = 900, TALLEST = 19;
 
+/** What createStage gives back: turn, zoom, print, replay and dispose. */
+export type Stage = ReturnType<typeof createStage>;
+
 export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   // drawn characters keep their exact colours

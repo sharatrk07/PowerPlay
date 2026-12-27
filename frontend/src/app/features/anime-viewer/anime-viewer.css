@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+.stage {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #6a55c8, #1b1a3c 75%);
+}
+.row {
+  justify-content: center;
+  margin-top: 10px;
+}

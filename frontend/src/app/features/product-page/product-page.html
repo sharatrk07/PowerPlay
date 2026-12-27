@@ -1,0 +1,56 @@
+<p><a routerLink="/shop">Back to shop</a></p>
+@if (product.error()) {
+  <p>Could not load this product.</p>
+} @else if (product.hasValue()) {
+  <div class="detail">
+    <div class="gallery">
+      <div class="thumbs">
+        @if (art()) {
+          <button class="wide" [class.on]="in3d()" [attr.aria-pressed]="in3d()" (click)="flat.set(false)">3D view</button>
+        }
+        @for (i of product.value().images; track i.url; let n = $index) {
+          <button [class.on]="!in3d() && shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n); flat.set(true)"><img [src]="i.url" alt=""></button>
+        }
+      </div>
+      <div class="panel main-shot">
+        @if (in3d()) {
+          <app-anime-viewer [art]="art()!" />
+        } @else {
+          <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
+        }
+      </div>
+    </div>
+
+    <div class="buy">
+      <section class="panel">
+        <span class="muted">{{ team(product.value().team_code) }}</span>
+        <h1>{{ product.value().name }}</h1>
+        <p>{{ product.value().description }}</p>
+        <p class="price big">{{ product.value().price_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+        <span class="muted small">Inclusive of all taxes</span>
+      </section>
+      <section class="panel">
+        <strong>Select size</strong>
+        <div class="sizes">
+          @for (v of product.value().variants; track v.id) {
+            <button [class.on]="picked() === v.id" [attr.aria-pressed]="picked() === v.id" [disabled]="v.stock < 1" (click)="choose(v.id)">{{ v.size }}</button>
+          }
+        </div>
+        @if (selected(); as v) {
+          <span class="muted small">{{ v.stock < 5 ? 'Only ' + v.stock + ' left' : 'In stock' }}</span>
+        }
+        <button class="primary with-icon" (click)="add()"><app-icon name="cart-add" />Add to cart</button>
+        <p role="status">{{ message() }} @if (added()) { <a routerLink="/cart">View cart</a> }</p>
+      </section>
+    </div>
+  </div>
+
+  @if (related().length) {
+    <h2 class="title">More from <span>{{ team(product.value().team_code) }}</span></h2>
+    <div class="grid">
+      @for (p of related(); track p.id) { <app-product-card [product]="p" /> }
+    </div>
+  }
+} @else {
+  <p>Loading...</p>
+}

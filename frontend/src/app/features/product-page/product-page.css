@@ -1,0 +1,52 @@
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.gallery {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.thumbs button {
+  width: 76px;
+  padding: 4px;
+}
+.thumbs button.on {
+  background: var(--surface);
+  border: 2px solid var(--brand);
+}
+.thumbs button.wide {
+  padding: 10px 4px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--link);
+}
+.thumbs img {
+  display: block;
+  border-radius: 8px;
+}
+.main-shot {
+  flex: 1;
+}
+.main-shot img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.buy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (max-width: 800px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

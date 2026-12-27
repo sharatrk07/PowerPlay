@@ -1,0 +1,11 @@
+<div #host class="stage"></div>
+@if (state() !== 'ready') {
+  <p class="muted" role="status">{{ state() === 'loading' ? 'Loading the 3D character...' : 'The 3D view could not load. Use the picture instead.' }}</p>
+} @else {
+  <div class="row">
+    <button (click)="turn(false)">Front</button>
+    <button (click)="turn(true)">Back</button>
+    <button [attr.aria-pressed]="face()" (click)="zoom()">Face</button>
+    <button (click)="replay()">Replay</button>
+  </div>
+}

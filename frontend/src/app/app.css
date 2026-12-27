@@ -1,0 +1,186 @@
+.offer {
+  background: var(--navy);
+  color: #fff;
+  text-align: center;
+  padding: 9px 16px;
+  font-size: 0.9rem;
+}
+.t20 {
+  padding: 11px 22px;
+  border-radius: 999px;
+  color: #fff;
+  font: italic 800 1.25rem/1 var(--head);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  background: linear-gradient(100deg, #c2410c, #be185d, #6d28d9, #c2410c);
+  background-size: 300% 100%;
+  animation: t20-flow 4s linear infinite;
+  box-shadow: 0 6px 18px #be185d55;
+  transition: transform 0.15s;
+}
+.t20:hover {
+  color: #fff;
+  transform: scale(1.07);
+}
+.t20.on {
+  outline: 3px solid #ffc24b;
+  outline-offset: 2px;
+}
+@keyframes t20-flow {
+  to {
+    background-position: -300% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t20 {
+    animation: none;
+  }
+}
+.logo {
+  font: 800 1.8rem var(--head);
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 24px;
+}
+.menu {
+  display: contents;
+}
+.menu .t20 {
+  order: 1;
+}
+.menu form {
+  order: 2;
+  flex: 1;
+  position: relative;
+  max-width: 440px;
+  margin-right: auto;
+}
+.menu form app-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.menu form input {
+  width: 100%;
+  padding-left: 42px;
+  background: var(--raised);
+}
+.account {
+  order: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cart-link {
+  order: 4;
+}
+.theme-button {
+  order: 5;
+}
+.menu nav {
+  order: 6;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.menu-button {
+  display: none;
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.nav-link:hover,
+button.nav-link:not(:disabled):hover {
+  background: var(--raised);
+  color: var(--link);
+  box-shadow: none;
+}
+.nav-link.on,
+.nav-link.on:hover {
+  background: var(--brand);
+  color: #fff;
+}
+.logo span {
+  color: var(--link);
+}
+@media (max-width: 800px) {
+  .site-header {
+    position: static;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .logo {
+    flex: 1;
+    font-size: 1.3rem;
+    white-space: nowrap;
+  }
+  .theme-button,
+  .cart-link {
+    order: 0;
+  }
+  .cart-link {
+    font-size: 0;
+    gap: 0;
+    padding: 9px;
+  }
+  .menu-button {
+    display: inline-flex;
+  }
+  .menu {
+    display: none;
+  }
+  .menu.open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-basis: 100%;
+    gap: 12px;
+  }
+  .menu .t20 {
+    text-align: center;
+  }
+  .menu form {
+    max-width: none;
+    margin: 0;
+  }
+  .menu nav {
+    justify-content: flex-start;
+  }
+  .account {
+    flex-wrap: wrap;
+  }
+}

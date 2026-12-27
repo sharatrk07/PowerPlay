@@ -1,0 +1,7 @@
+:host {
+  display: block;
+  flex: none;
+}
+.eyes {
+  transform-origin: 32px 31px;
+}

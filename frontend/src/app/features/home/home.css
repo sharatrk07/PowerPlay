@@ -1,0 +1,47 @@
+.hero {
+  background: linear-gradient(120deg, var(--navy), var(--brand));
+  color: #fff;
+  border-radius: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 48px;
+}
+.hero > div {
+  flex: 1 1 340px;
+}
+.hero h1 {
+  font-size: clamp(3rem, 8vw, 5.5rem);
+}
+.kicker {
+  letter-spacing: 4px;
+  color: #c3cbff;
+  margin: 0;
+}
+.hero-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hero-art img {
+  width: 34%;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px #0006;
+  transform: rotate(-7deg);
+}
+.hero-art img:nth-child(2) {
+  width: 44%;
+  transform: none;
+  position: relative;
+  z-index: 1;
+  margin: 0 -5%;
+}
+.hero-art img:nth-child(3) {
+  transform: rotate(7deg);
+}
+@media (max-width: 800px) {
+  .hero {
+    padding: 28px 22px;
+  }
+}
