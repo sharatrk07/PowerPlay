@@ -17,4 +17,7 @@ app:
   jwt:
     secret: ${JWT_SECRET}
   payments:
-    stub: true   # test payments only
+    stub: true   # pretend payments, switched off when a Razorpay key is set
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}

@@ -1,7 +1,9 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { PaymentStart, openRazorpay } from './razorpay';
 
 interface Order {
   id: number;
@@ -46,7 +48,10 @@ export class Orders {
       <h2>{{ order.value().total_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
       @if (order.value().status === 'PENDING_PAYMENT') {
         <p>Items are held until {{ order.value().expires_at | date: 'shortTime' }}.</p>
-        <button (click)="pay()">Pay (test, no real money)</button>
+        <button class="primary" [disabled]="busy()" (click)="pay()">{{ busy() ? 'Please wait...' : 'Pay (test, no real money)' }}</button>
+      }
+      @if (order.value().status === 'REFUND_REQUIRED') {
+        <p>Your payment arrived after the items were released. It is marked for a refund.</p>
       }
       <p role="alert">{{ message() }}</p>
     } @else if (order.error()) {
@@ -60,13 +65,33 @@ export class OrderPage {
   message = signal('');
   order = httpResource<Order>(() => `/api/v1/orders/${this.id()}`);
 
-  pay() {
-    this.http.post(`/api/v1/payments/stub/${this.id()}`, {}).subscribe({
-      next: () => this.order.reload(),
-      error: () => {
-        this.message.set('Payment failed. The reservation may have expired.');
-        this.order.reload();
-      },
-    });
+  busy = signal(false);
+
+  async pay() {
+    const id = this.id();
+    this.busy.set(true);
+    this.message.set('');
+    let paid = false;
+    try {
+      const start = await firstValueFrom(this.http.post<PaymentStart>(`/api/v1/payments/razorpay/${id}`, {}));
+      const proof = await openRazorpay(start, `Order ${id}`);
+      if (proof) {
+        paid = true;
+        await firstValueFrom(this.http.post(`/api/v1/payments/razorpay/${id}/verify`, proof));
+      }
+    } catch (error) {
+      // 503 means no Razorpay key is set, so the pretend payment is used
+      if (error instanceof HttpErrorResponse && error.status === 503) {
+        await firstValueFrom(this.http.post(`/api/v1/payments/stub/${id}`, {}))
+          .catch(() => this.message.set('Payment failed. The reservation may have expired.'));
+      } else {
+        this.message.set(paid
+          ? 'Your payment went through, but we could not confirm it yet. Do not pay again; keep your order number.'
+          : 'Payment could not start. The reservation may have expired.');
+      }
+    } finally {
+      this.busy.set(false);
+      this.order.reload();
+    }
   }
 }

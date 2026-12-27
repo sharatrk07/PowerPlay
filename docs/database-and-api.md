@@ -247,3 +247,10 @@ CREATE TABLE chat_messages (
 );
 CREATE INDEX chat_messages_session_idx ON chat_messages (session_id, id);
 ```
+
+## Payments (Razorpay test mode)
+
+- `POST /api/v1/payments/razorpay/{orderId}`: creates (or reuses) a Razorpay order for the amount in our database. 503 if no key is set.
+- `POST /api/v1/payments/razorpay/{orderId}/verify`: checks the HMAC-SHA256 signature, records the payment, then marks the order PAID, or REFUND_REQUIRED if the stock hold ended.
+- Keys come from `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `infra/compose/.env`. Live keys are refused.
+- Still to do after the trial deploy: the signed webhook.

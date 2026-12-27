@@ -2,16 +2,16 @@ package com.boundarywear.store;
 
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/* Pretend payment. It exists only when app.payments.stub=true. Never enable it on a real store. */
+/* Pretend payment. It exists only when app.payments.stub=true and no Razorpay key is set. */
 @RestController
-@ConditionalOnProperty(name = "app.payments.stub", havingValue = "true")
+@ConditionalOnExpression("${app.payments.stub:false} and '${app.payments.razorpay.key-id:}' == ''")
 class StubPaymentController {
     private final OrderService orders;
 

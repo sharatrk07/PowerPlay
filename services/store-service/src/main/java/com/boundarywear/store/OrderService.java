@@ -144,6 +144,27 @@ class OrderService {
         return get(user, order);
     }
 
+    /* The money has arrived. Complete the order, or flag it for a refund if the items are no longer held. */
+    @Transactional
+    public Map<String, Object> settle(UUID user, long order) {
+        var status = jdbc.sql("SELECT status FROM orders WHERE id = :id AND user_id = :user FOR UPDATE")
+            .param("id", order).param("user", user).query(String.class).optional()
+            .orElseThrow(this::notFound);
+        boolean held = jdbc.sql("""
+                SELECT coalesce(min(expires_at) > clock_timestamp(), false)
+                FROM stock_reservations WHERE order_id = :id""")
+            .param("id", order).query(Boolean.class).single();
+        if (status.equals("PENDING_PAYMENT") && held) {
+            return pay(user, order);
+        }
+        if (status.equals("PENDING_PAYMENT") || status.equals("EXPIRED")) {
+            jdbc.sql("DELETE FROM stock_reservations WHERE order_id = :id").param("id", order).update();
+            jdbc.sql("UPDATE orders SET status = 'REFUND_REQUIRED' WHERE id = :id").param("id", order).update();
+            history(order, "REFUND_REQUIRED");
+        }
+        return get(user, order);
+    }
+
     public List<Map<String, Object>> list(UUID user) {
         return jdbc.sql("SELECT id, status, total_paise, created_at FROM orders WHERE user_id = :user ORDER BY id DESC LIMIT 50")
             .param("user", user).query().listOfRows();
