@@ -16,6 +16,7 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(22, 1, 1, 200);
   const dim = kit.anime ? .62 : 1;
+  const refined = !kit.anime;
   const light = (colour: string, strength: number, x: number, y: number, z: number) => {
     const l = new THREE.DirectionalLight(colour, strength * dim);
     l.position.set(x, y, z);
@@ -25,7 +26,8 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
   scene.add(new THREE.HemisphereLight('#fff4ea', '#2a2140', 1.15 * (kit.anime ? .85 : 1)));
   const key = light('#fff1e2', 2.3, -12, 24, 22);
   light('#cfd8ff', .7, 18, 14, 12);
-  light(kit.accent, 2.2, 14, 20, -20); // rim light in the team colour
+  light(kit.accent, refined ? .8 : 2.2, 14, 20, -20); // rim light in the team colour
+  if (refined) light('#ffe4d2', .5, -5, 15, 26); // a warm light for the face
   light('#fff6ee', .55, 3, 16, 30); // soft fill, to keep the face clear
   light('#ffffff', .9, -16, 16, -16);
   key.castShadow = true;
@@ -79,7 +81,19 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
     return t > 0 && t < 1 ? Math.sin(t * Math.PI) ** 2 : 0;
   };
 
-  function render(elapsed: number, dt: number) {
+  // eyes rest on one spot, then move quickly to the next
+  const spots = [[0, 0], [.1, .01], [0, 0], [-.09, -.02], [0, 0], [.04, -.04]];
+  const gaze = (clock: number) => {
+    const slot = Math.max(0, clock) / 1.9, at = Math.floor(slot), k = glide((slot - at) / .1);
+    const from = spots[at % spots.length], to = spots[(at + 1) % spots.length];
+    return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+  };
+
+  // a calm pace for every character; blinks keep their natural speed
+  const pace = .7;
+
+  function render(time: number, dt: number) {
+    const elapsed = time * pace;
     const u = (elapsed - HOLD) / TURN;
     const walking = !manual && u > 0 && u < 1;
     const fade = walking ? Math.sin(Math.PI * u) ** .6 : 0;
@@ -103,7 +117,13 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
     player.object.position.y = .07 * (step1 + step2);
     const clock = elapsed / 1000;
     const settled = manual ? 1 : glide((elapsed - HOLD - TURN - FOLD) / 500);
+    const [gazeX, gazeY] = refined ? gaze(clock) : [0, 0];
     player.pose({
+      gazeX: settled * gazeX,
+      gazeY: settled * gazeY,
+      // a resting half smile that widens now and then
+      smile: refined ? .45 + .55 * settled * bell(clock, 8, 2.2, 2.6) : 0,
+      nod: refined ? settled * (.012 * Math.sin(clock * .8) + .03 * bell(clock, 8, 2.4, 1.2)) : 0,
       // the shop characters keep their arms down, so the jersey is in full view
       fold: kit.anime ? 0 : fold,
       step1,
@@ -111,7 +131,7 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
       breath: Math.sin(clock * 2.1),
       shrug: settled * bell(clock, 7, 3.4, 1.1) + .35 * bell(elapsed - HOLD - TURN, 1e9, 250, 800),
       roll: settled * bell(clock, 7, 5.3, 1.3),
-      blink: Math.max(bell(clock, 3.7, 1.2, .19), bell(clock, 9.1, 6.0, .19)),
+      blink: Math.max(bell(time / 1000, 3.7, 1.2, .19), bell(time / 1000, 9.1, 6.0, .19)),
       look: settled * .09 * Math.sin(clock * .55) * Math.sin(clock * .23),
     });
     aimCamera();
