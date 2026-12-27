@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LeagueTeam } from '../../core/league.models';
 
@@ -11,5 +11,12 @@ import { LeagueTeam } from '../../core/league.models';
 })
 export class LeaguePage {
   readonly league = httpResource<LeagueTeam[]>(() => '/api/v1/league');
-  readonly teams = computed(() => (this.league.hasValue() ? this.league.value() : []));
+  /** From the address, for example /t20?country=au. India when nothing is said. */
+  readonly country = input<string>();
+  readonly australia = computed(() => this.country() === 'au');
+  readonly teams = computed(() =>
+    (this.league.hasValue() ? this.league.value() : []).filter(
+      (t) => t.country === (this.australia() ? 'AU' : 'IN'),
+    ),
+  );
 }

@@ -22,10 +22,12 @@ class LeagueTest {
     LeagueController league;
 
     @Test
-    void returnsTenTeamsWithOnePlayerEach() {
+    void returnsEveryTeamWithOnePlayerAndAJersey() {
         var teams = league.league();
 
-        assertThat(teams).hasSize(10);
+        assertThat(teams).hasSize(18);
+        assertThat(teams.stream().filter(t -> "AU".equals(t.get("country")))).hasSize(8);
+        assertThat(teams).allSatisfy(t -> assertThat((List<?>) t.get("sizes")).hasSize(5));
         assertThat(teams.getFirst().get("name")).isEqualTo("Bengaluru Blaze");
         assertThat(teams).allSatisfy(t -> assertThat((List<?>) t.get("players")).hasSize(1));
     }

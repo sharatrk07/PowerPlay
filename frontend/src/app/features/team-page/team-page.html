@@ -2,7 +2,7 @@
   <p role="alert">Could not load the teams. Please try again.</p>
 } @else if (team(); as t) {
   <nav class="top" aria-label="T20 League teams">
-    <a routerLink="/t20">← All teams</a>
+    <a routerLink="/t20" [queryParams]="t.country === 'AU' ? { country: 'au' } : {}">← All teams</a>
     <span class="spacer"></span>
     <a [routerLink]="['/t20', neighbour(-1).code]">‹ {{ neighbour(-1).name }}</a>
     <a [routerLink]="['/t20', neighbour(1).code]">{{ neighbour(1).name }} ›</a>

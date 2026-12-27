@@ -127,7 +127,7 @@ public final class ChatEngine {
 
         var city = city(text);
         if (city != null || has(text, "\\b(t20|league)\\b")) {
-            return new Reply(city == null ? "The T20 League has ten city teams, each with a home jersey you can put your name on."
+            return new Reply(city == null ? "The T20 League has 18 teams, ten in India and eight in Australia, each with a home jersey you can put your name on."
                 : "The " + city.name() + " home jersey can carry your name and number.", START, List.of(),
                 city == null ? new Link("See the T20 League", "/t20") : new Link("Open " + city.name(), "/t20/" + city.code()));
         }
@@ -419,7 +419,7 @@ public final class ChatEngine {
                 List.of(product), new Link("Open product page", "/products/" + product.id()));
         }
         if (has(text, "\\b(what|which) teams\\b|\\b(list|show)( me)?( all)?( the)? teams\\b|^teams$")) {
-            return say("The anime store has six teams: Kitsune, Ronin, Shinobi, Mecha, Oni and Sakura. The T20 League has ten city teams.",
+            return say("The anime store has six teams: Kitsune, Ronin, Shinobi, Mecha, Oni and Sakura. The T20 League has ten teams in India and eight in Australia.",
                 List.of("Kitsune", "Ronin", "Shinobi", "Mecha", "Oni", "Sakura", "T20 League"));
         }
         if (has(text, "\\bwhat (do|can) (you|i) (sell|buy|have|get)( here)?$|\\bwhat (products|items|categories)\\b|^(categories|products list)$")) {
@@ -539,12 +539,21 @@ public final class ChatEngine {
         return "Order " + o.id() + ": " + STATUS.getOrDefault(o.status(), o.status()) + ", " + rupees(o.totalPaise());
     }
 
+    /** The team a message means: by nickname, or by city when only one team plays there. */
     private Model.City city(String text) {
-        if (!has(text, "\\b(bengaluru|bangalore|mumbai|chennai|kolkata|delhi|hyderabad|jaipur|ahmedabad|lucknow|mohali|punjab)\\b")) return null;
+        if (!has(text, "\\b(bengaluru|bangalore|mumbai|chennai|kolkata|delhi|hyderabad|jaipur|ahmedabad|lucknow|mohali|punjab"
+                + "|adelaide|brisbane|hobart|melbourne|perth|sydney"
+                + "|anchors|blitz|gale|embers|orbit|flare|sabres|volt)\\b")) return null;
         String wanted = text.replace("bangalore", "bengaluru").replace("punjab", "mohali");
-        return store.league().stream()
-            .filter(t -> has(wanted, "\\b" + Pattern.quote(t.name().split(" ")[0].toLowerCase(Locale.ROOT)) + "\\b"))
-            .findFirst().orElse(null);
+        var teams = store.league();
+        var named = teams.stream().filter(t -> mentions(wanted, t.name().split(" ")[1])).findFirst();
+        if (named.isPresent()) return named.get();
+        var inCity = teams.stream().filter(t -> mentions(wanted, t.name().split(" ")[0])).toList();
+        return inCity.size() == 1 ? inCity.getFirst() : null;
+    }
+
+    private static boolean mentions(String text, String word) {
+        return has(text, "\\b" + Pattern.quote(word.toLowerCase(Locale.ROOT)) + "\\b");
     }
 
     /** Lower case, without punctuation or currency signs: "Under ₹1,000?" becomes "under 1000". */

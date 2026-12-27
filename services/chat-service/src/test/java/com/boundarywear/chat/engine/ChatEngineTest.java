@@ -37,7 +37,8 @@ class ChatEngineTest {
         }
 
         public List<City> league() {
-            return List.of(new City("blaze", "Bengaluru Blaze"), new City("tide", "Mumbai Tide"));
+            return List.of(new City("blaze", "Bengaluru Blaze"), new City("tide", "Mumbai Tide"),
+                new City("embers", "Melbourne Embers"), new City("orbit", "Melbourne Orbit"));
         }
 
         public List<Order> orders(String token) {

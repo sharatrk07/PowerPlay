@@ -80,7 +80,8 @@ export class TeamPage {
 
   /** The team before (-1) or after (1) this one, wrapping round. */
   neighbour(step: number) {
-    const all = this.teams();
+    // the arrows stay within the team's own country
+    const all = this.teams().filter((t) => t.country === this.team()!.country);
     return all[(all.indexOf(this.team()!) + step + all.length) % all.length];
   }
 
@@ -156,8 +157,8 @@ export class TeamPage {
       // three.js is only downloaded when someone opens a player
       const [{ createStage }, meta, data] = await Promise.all([
         import('../../player3d/stage'),
-        get(`${team.code}.json`).then((r) => r.json()),
-        get(`${team.code}.bin`).then((r) => r.arrayBuffer()),
+        get(`${team.body}.json`).then((r) => r.json()),
+        get(`${team.body}.bin`).then((r) => r.arrayBuffer()),
       ]);
       if (mine !== this.wanted) return;
       const player = team.players[0];

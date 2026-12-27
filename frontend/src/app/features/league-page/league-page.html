@@ -1,8 +1,12 @@
 <section class="banner">
-  <p>Ten cities. Ten captains.</p>
+  <p>{{ australia() ? 'Six cities. Eight captains.' : 'Ten cities. Ten captains.' }}</p>
   <h1>T20 <span>League</span></h1>
   <p>Pick your team, then put your name and number on the jersey.</p>
 </section>
+<nav class="countries" aria-label="Choose a country">
+  <a routerLink="/t20" [class.on]="!australia()" [attr.aria-current]="australia() ? null : 'page'">India · 10</a>
+  <a routerLink="/t20" [queryParams]="{ country: 'au' }" [class.on]="australia()" [attr.aria-current]="australia() ? 'page' : null">Australia · 8</a>
+</nav>
 @if (league.error()) {
   <p role="alert">Could not load the teams. Please try again.</p>
 } @else {

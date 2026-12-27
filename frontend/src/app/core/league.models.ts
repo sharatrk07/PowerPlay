@@ -11,6 +11,9 @@ export interface LeaguePlayer {
 }
 export interface LeagueTeam {
   code: string;
+  country: 'IN' | 'AU';
+  /** Which 3D body file the team's player is built on. */
+  body: string;
   name: string;
   short_name: string;
   primary_colour: string;

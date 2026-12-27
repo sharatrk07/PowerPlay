@@ -32,6 +32,26 @@
   letter-spacing: 1px;
   font-weight: 600;
 }
+.countries {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.countries a {
+  padding: 10px 26px;
+  border-radius: 99px;
+  border: 2px solid currentColor;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: inherit;
+}
+.countries a.on {
+  background: #ffc24b;
+  border-color: #ffc24b;
+  color: #12102b;
+}
 .cards {
   list-style: none;
   padding: 0;
