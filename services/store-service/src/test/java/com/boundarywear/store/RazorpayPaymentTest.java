@@ -34,6 +34,7 @@ class RazorpayPaymentTest {
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
     static final String SECRET = "not-a-real-secret";
+    static final String HOOK_SECRET = "not-a-real-hook-secret";
     static final AtomicInteger created = new AtomicInteger();
     static HttpServer fakeRazorpay;
 
@@ -53,6 +54,7 @@ class RazorpayPaymentTest {
         registry.add("app.payments.razorpay.url", () -> "http://127.0.0.1:" + fakeRazorpay.getAddress().getPort());
         registry.add("app.payments.razorpay.key-id", () -> "rzp_test_fake");
         registry.add("app.payments.razorpay.key-secret", () -> SECRET);
+        registry.add("app.payments.razorpay.webhook-secret", () -> HOOK_SECRET);
     }
 
     @Autowired AuthController auth;
@@ -60,6 +62,7 @@ class RazorpayPaymentTest {
     @Autowired AddressController addresses;
     @Autowired OrderService orders;
     @Autowired RazorpayController payments;
+    @Autowired RazorpayWebhookController webhook;
     @Autowired JwtDecoder decoder;
     @Autowired JdbcClient jdbc;
 
@@ -114,5 +117,25 @@ class RazorpayPaymentTest {
         var proof = new RazorpayController.Proof(start.razorpayOrderId(), "pay_2", sign(start.razorpayOrderId(), "pay_2"));
         assertThat(payments.verify(order.buyer(), order.id(), proof).get("status")).isEqualTo("REFUND_REQUIRED");
         assertThat(stock(order.variant())).isEqualTo(5);
+    }
+
+    @Test
+    void theWebhookCompletesTheOrderWithoutTheBrowser() throws Exception {
+        var order = order("rzp-hook@example.com", 2);
+        var start = payments.start(order.buyer(), order.id());
+        var body = ("{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":"
+            + "{\"id\":\"pay_3\",\"order_id\":\"" + start.razorpayOrderId() + "\"}}}}").getBytes(StandardCharsets.UTF_8);
+        var mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(HOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        var signature = HexFormat.of().formatHex(mac.doFinal(body));
+
+        assertThatThrownBy(() -> webhook.receive(body, "0000", "evt_1")).isInstanceOf(ResponseStatusException.class);
+        assertThat(stock(order.variant())).isEqualTo(5);
+
+        webhook.receive(body, signature, "evt_1");
+        webhook.receive(body, signature, "evt_1");
+        webhook.receive(body, signature, "evt_2");
+        assertThat(orders.get(UUID.fromString(order.buyer().getSubject()), order.id()).get("status")).isEqualTo("PAID");
+        assertThat(stock(order.variant())).isEqualTo(4);
     }
 }

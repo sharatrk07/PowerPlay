@@ -37,6 +37,8 @@ class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/error", "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                // Razorpay has no login; the controller checks its signature instead
+                .requestMatchers(HttpMethod.POST, "/api/v1/payments/razorpay/webhook").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/*",
                     "/api/v1/teams", "/api/v1/categories", "/api/v1/league").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

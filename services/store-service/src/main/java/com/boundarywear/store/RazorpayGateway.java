@@ -27,10 +27,12 @@ class RazorpayGateway {
 
     private final String keyId;
     private final String secret;
+    private final String webhookSecret;
     private final RestClient http;
 
     RazorpayGateway(@Value("${app.payments.razorpay.key-id:}") String keyId,
                     @Value("${app.payments.razorpay.key-secret:}") String secret,
+                    @Value("${app.payments.razorpay.webhook-secret:}") String webhookSecret,
                     @Value("${app.payments.razorpay.url:https://api.razorpay.com}") String url) {
         // This is a learning project: refuse to start with keys that move real money
         if (!keyId.isEmpty() && !keyId.startsWith("rzp_test_")) {
@@ -38,6 +40,7 @@ class RazorpayGateway {
         }
         this.keyId = keyId;
         this.secret = secret;
+        this.webhookSecret = webhookSecret;
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build());
         factory.setReadTimeout(Duration.ofSeconds(10));
@@ -71,13 +74,25 @@ class RazorpayGateway {
         }
     }
 
+    boolean webhookConfigured() {
+        return !webhookSecret.isEmpty();
+    }
+
     /* Checkout signs "razorpayOrderId|paymentId" with the key secret. */
     boolean signed(String razorpayOrderId, String paymentId, String signature) {
+        return matches(secret, (razorpayOrderId + "|" + paymentId).getBytes(StandardCharsets.UTF_8), signature);
+    }
+
+    /* A webhook is signed over the exact bytes of its body, with the separate webhook secret. */
+    boolean webhookSigned(byte[] body, String signature) {
+        return matches(webhookSecret, body, signature);
+    }
+
+    private static boolean matches(String key, byte[] message, String signature) {
         try {
             var mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            var expected = HexFormat.of().formatHex(
-                mac.doFinal((razorpayOrderId + "|" + paymentId).getBytes(StandardCharsets.UTF_8)));
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            var expected = HexFormat.of().formatHex(mac.doFinal(message));
             return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 signature.getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {
