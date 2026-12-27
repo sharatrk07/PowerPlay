@@ -4,13 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.boundarywear.chat.engine.Model.Category;
 import com.boundarywear.chat.engine.Model.City;
 import com.boundarywear.chat.engine.Model.Detail;
+import com.boundarywear.chat.engine.Model.Kind;
 import com.boundarywear.chat.engine.Model.Order;
 import com.boundarywear.chat.engine.Model.Page;
 import com.boundarywear.chat.engine.Model.Product;
 import com.boundarywear.chat.engine.Model.Reply;
 import com.boundarywear.chat.engine.Model.Variant;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +39,72 @@ class ChatEngineTest {
                 List.of(new Variant("S", 0), new Variant("M", 2), new Variant("L", 20)));
         }
 
+        final List<City> teams = new ArrayList<>(List.of(
+                new City("blaze", "Bengaluru Blaze", "IN"),
+                new City("tide", "Mumbai Tide", "IN"),
+                new City("thunder", "Chennai Thunder", "IN"),
+                new City("cobras", "Kolkata Cobras", "IN"),
+                new City("falcons", "Delhi Falcons", "IN"),
+                new City("comets", "Hyderabad Comets", "IN"),
+                new City("storm", "Jaipur Sandstorm", "IN"),
+                new City("arrows", "Ahmedabad Arrows", "IN"),
+                new City("lancers", "Lucknow Lancers", "IN"),
+                new City("mustangs", "Mohali Mustangs", "IN"),
+                new City("anchors", "Adelaide Anchors", "AU"),
+                new City("blitz", "Brisbane Blitz", "AU"),
+                new City("gale", "Hobart Gale", "AU"),
+                new City("embers", "Melbourne Embers", "AU"),
+                new City("orbit", "Melbourne Orbit", "AU"),
+                new City("flare", "Perth Flare", "AU"),
+                new City("sabres", "Sydney Sabres", "AU"),
+                new City("volt", "Sydney Volt", "AU")));
+
+        final List<Category> categories = new ArrayList<>(List.of(
+                new Category("jersey", "Jerseys"), new Category("tee", "Tees"), new Category("hoodie", "Hoodies and Jackets"),
+                new Category("shorts", "Shorts"), new Category("bat", "Bats"), new Category("accessory", "Accessories")));
+
+        final List<Kind> kinds = new ArrayList<>(List.of(
+                new Kind("jersey", "Fan Jersey"),
+                new Kind("jersey", "Practice Jersey"),
+                new Kind("tee", "Fan Tee"),
+                new Kind("tee", "Logo Tee"),
+                new Kind("tee", "Training Tee"),
+                new Kind("tee", "Polo"),
+                new Kind("hoodie", "Sweatshirt"),
+                new Kind("hoodie", "Hoodie"),
+                new Kind("hoodie", "Track Jacket"),
+                new Kind("shorts", "Practice Shorts"),
+                new Kind("shorts", "Match Shorts"),
+                new Kind("shorts", "Track Pants"),
+                new Kind("bat", "Tennis Ball Bat"),
+                new Kind("bat", "Kashmir Willow Bat"),
+                new Kind("bat", "Pro Willow Bat"),
+                new Kind("accessory", "Sticker Pack"),
+                new Kind("accessory", "Badge Set"),
+                new Kind("accessory", "Keychain"),
+                new Kind("accessory", "Headband"),
+                new Kind("accessory", "Wristbands"),
+                new Kind("accessory", "Ball Pack"),
+                new Kind("accessory", "Socks"),
+                new Kind("accessory", "Mug"),
+                new Kind("accessory", "Fan Flag"),
+                new Kind("accessory", "Sipper Bottle"),
+                new Kind("accessory", "Scarf"),
+                new Kind("accessory", "Cap"),
+                new Kind("accessory", "Snapback Cap"),
+                new Kind("accessory", "Backpack"),
+                new Kind("accessory", "Kit Bag")));
+
         public List<City> league() {
-            return List.of(new City("blaze", "Bengaluru Blaze"), new City("tide", "Mumbai Tide"),
-                new City("embers", "Melbourne Embers"), new City("orbit", "Melbourne Orbit"));
+            return List.copyOf(teams);
+        }
+
+        public List<Category> categories() {
+            return List.copyOf(categories);
+        }
+
+        public List<Kind> kinds() {
+            return List.copyOf(kinds);
         }
 
         public List<Order> orders(String token) {
@@ -80,7 +146,7 @@ class ChatEngineTest {
         searches("shorts in size M", "category=shorts", "size=M");
         searches("extra large tide tee", "category=tee", "size=XL", "team=tide");
         searches("Bangalore gear under 300", "team=blaze", "maxPrice=300");
-        searches("track pants", "category=shorts", "q=track");
+        searches("track pants", "category=shorts", "q=track pants");
         searches("socks for Perth", "category=accessory", "q=socks", "team=flare");
         searches("hoodies between 500 and 1500", "minPrice=500", "maxPrice=1500");
         searches("caps below Rs 500", "category=accessory", "q=cap", "maxPrice=500");
@@ -261,6 +327,31 @@ class ChatEngineTest {
         assertEquals("500", store.last().get("maxPrice"));
         ask("700");
         assertEquals("700", store.last().get("maxPrice"));
-        searches("something for practice", "category=shorts");
+        searches("something for practice", "q=practice");
+        assertNull(store.last().get("category"));
+    }
+
+    @Test
+    void picksUpWhatIsAddedToTheStore() {
+        var fresh = new ChatEngine(store, Duration.ZERO);
+        assertTrue(fresh.reply(chat, "beanies", null).text().startsWith("Sorry"));
+
+        store.kinds.add(new Kind("accessory", "Wool Beanie"));
+        store.categories.add(new Category("footwear", "Footwear"));
+        store.kinds.add(new Kind("footwear", "Spiked Boots"));
+        store.teams.add(new City("hawks", "Pune Hawks", "IN"));
+
+        fresh.reply(chat, "wool beanies for pune", null);
+        assertEquals("accessory", store.last().get("category"));
+        assertEquals("wool beanie", store.last().get("q"));
+        assertEquals("hawks", store.last().get("team"));
+        chat.clear();
+        fresh.reply(chat, "hawks footwear", null);
+        assertEquals("footwear", store.last().get("category"));
+        chat.clear();
+        fresh.reply(chat, "spiked boots", null);
+        assertEquals("spiked boots", store.last().get("q"));
+        assertTrue(fresh.reply(chat, "what do you sell", null).text().endsWith("accessories and footwear."));
+        assertTrue(fresh.reply(chat, "what teams do you have", null).text().contains("19 teams"));
     }
 }

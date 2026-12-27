@@ -16,6 +16,7 @@
 | GET /products | public | category, team, colour, size, fit, minPrice, maxPrice, q, sort (newest, cheapest, dearest) | 200 list |
 | GET /products/{id} | public | | 200 product, variants, images |
 | GET /categories | public | | 200 list |
+| GET /product-kinds | public | | 200 {category, name}: each sort of product on sale, without its team |
 | GET /league | public | | 200 teams (country IN or AU) with their players |
 | POST /designs | user | productId, design JSON | 201 id, pricePaise |
 | GET /designs/{id} | owner | | 200 design |
@@ -45,11 +46,12 @@ Money amounts in query strings (minPrice, maxPrice) are in rupees.
 WebSocket `/ws/live`: subscribe to `/topic/match/{matchId}` and `/topic/deals`.
 
 ## chat-service
-Rule-based shopping help, its own image (`boundary-wear/chat-service:1.1.0`), 256 MB limit, port 8081.
+Rule-based shopping help, its own image (`boundary-wear/chat-service:1.2.0`), 256 MB limit, port 8081.
 WebSocket `/ws/chat`: send `{text, token?}`; the reply is `{text, chips[], products[], link}`.
 The token is the shopper's login and is only used to read their orders.
 One connection is one conversation: filters live in memory and are dropped when it closes, so it needs no database.
-It reads store-service over REST (`/products`, `/products/{id}`, `/league`, `/orders`).
+It reads store-service over REST (`/products`, `/products/{id}`, `/league`, `/categories`, `/product-kinds`, `/orders`).
+Its words (teams, categories, product names) come from the store and are read again every minute, so additions need no code change.
 
 ## Events (exchange `match.events`, topic)
 Envelope: `{eventId, type, occurredAt, data}`

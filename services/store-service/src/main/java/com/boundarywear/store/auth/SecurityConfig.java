@@ -40,7 +40,8 @@ public class SecurityConfig {
                 // Razorpay has no login; the controller checks its signature instead
                 .requestMatchers(HttpMethod.POST, "/api/v1/payments/razorpay/webhook").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/*",
-                    "/api/v1/categories", "/api/v1/league").permitAll()
+                    "/api/v1/categories", "/api/v1/league",
+                    "/api/v1/product-kinds").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))

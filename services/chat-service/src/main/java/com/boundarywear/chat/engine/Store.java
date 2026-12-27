@@ -11,6 +11,10 @@ public interface Store {
 
     List<Model.City> league();
 
+    List<Model.Category> categories();
+
+    List<Model.Kind> kinds();
+
     /** The signed-in shopper's orders, newest first; null when the token is missing or refused. */
     List<Model.Order> orders(String token);
 }

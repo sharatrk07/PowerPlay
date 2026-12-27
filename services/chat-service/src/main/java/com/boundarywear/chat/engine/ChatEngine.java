@@ -7,6 +7,8 @@ import com.boundarywear.chat.engine.Model.Link;
 import com.boundarywear.chat.engine.Model.Product;
 import com.boundarywear.chat.engine.Model.Reply;
 import java.text.NumberFormat;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,95 +24,51 @@ public final class ChatEngine {
     public static final int PER_PAGE = 4;
     private static final List<String> START = List.of("Jerseys", "Gifts under ₹500", "Custom jersey", "My orders");
 
-    private static final Map<String, String> CATEGORIES = Map.ofEntries(
-        entry("jersey", "jersey"), entry("jerseys", "jersey"), entry("shirt", "jersey"), entry("shirts", "jersey"),
-        entry("tee", "tee"), entry("tees", "tee"), entry("tshirt", "tee"), entry("tshirts", "tee"),
-        entry("hoodie", "hoodie"), entry("hoodies", "hoodie"),
-        entry("shorts", "shorts"), entry("bat", "bat"), entry("bats", "bat"),
-        entry("accessory", "accessory"), entry("accessories", "accessory"));
+    /** Words that are only a product range once a category is known: "the match" is not about match shorts. */
+    private static final Set<String> VAGUE = Set.of("match", "fan", "logo", "pro", "day", "ball", "kit", "crew");
 
-    /** A particular item: its category and the word to search for. */
-    private static final Map<String, String[]> ITEMS = Map.ofEntries(
-        item("jacket", "hoodie", "jacket"), item("jackets", "hoodie", "jacket"),
-        item("sweatshirt", "hoodie", "sweatshirt"), item("sweatshirts", "hoodie", "sweatshirt"),
-        item("cap", "accessory", "cap"), item("caps", "accessory", "cap"),
-        item("bottle", "accessory", "bottle"), item("bottles", "accessory", "bottle"), item("sipper", "accessory", "sipper"),
-        item("bag", "accessory", "bag"), item("bags", "accessory", "bag"),
-        item("keychain", "accessory", "keychain"), item("keychains", "accessory", "keychain"),
-        item("scarf", "accessory", "scarf"), item("scarves", "accessory", "scarf"),
-        item("sticker", "accessory", "sticker"), item("stickers", "accessory", "sticker"),
-        item("badge", "accessory", "badge"), item("badges", "accessory", "badge"),
-        item("headband", "accessory", "headband"), item("headbands", "accessory", "headband"),
-        item("wristband", "accessory", "sweatbands"), item("wristbands", "accessory", "sweatbands"),
-        item("sweatband", "accessory", "sweatbands"), item("sweatbands", "accessory", "sweatbands"),
-        item("tennis", "bat", "tennis"), item("duffel", "accessory", "duffel"),
-        item("kashmir", "bat", "kashmir"), item("willow", "bat", "willow"),
-        item("polo", "tee", "polo"), item("polos", "tee", "polo"),
-        item("pants", "shorts", "pants"), item("trousers", "shorts", "pants"),
-        item("socks", "accessory", "socks"), item("mug", "accessory", "mug"), item("mugs", "accessory", "mug"),
-        item("flag", "accessory", "flag"), item("flags", "accessory", "flag"),
-        item("ball", "accessory", "ball"), item("balls", "accessory", "ball"),
-        item("backpack", "accessory", "backpack"), item("backpacks", "accessory", "backpack"),
-        item("snapback", "accessory", "snapback"));
-
-    /** Words that pick out one range within a category, such as "training tee" or "match shorts". */
-    private static final List<String> RANGES = List.of("fan", "logo", "practice", "training", "match", "track", "pro");
+    /** Other ways shoppers write a word the shop uses. */
+    private static final Map<String, String> SYNONYMS = Map.of("bangalore", "bengaluru", "punjab", "mohali",
+        "shirt", "jersey", "shirts", "jerseys", "trousers", "pants", "sweatband", "wristband",
+        "sweatbands", "wristbands", "duffel", "kit bag");
 
     /** Everyday words that are one letter away from a shop word and must not be "corrected". */
     private static final Set<String> NOT_TYPOS = Set.of("while", "where", "there", "these", "those", "share", "shift",
         "skirt", "start", "other", "about", "order", "block", "brown", "green", "wants", "board", "short", "store", "members", "calls", "paint");
 
-    /** Cities as shoppers write them. A city with two teams searches both. */
-    private static final Map<String, String> CITIES = Map.ofEntries(
-        entry("bengaluru", "blaze"), entry("bangalore", "blaze"), entry("mumbai", "tide"), entry("chennai", "thunder"),
-        entry("kolkata", "cobras"), entry("delhi", "falcons"), entry("hyderabad", "comets"), entry("jaipur", "storm"),
-        entry("ahmedabad", "arrows"), entry("lucknow", "lancers"), entry("mohali", "mustangs"), entry("punjab", "mustangs"),
-        entry("adelaide", "anchors"), entry("brisbane", "blitz"), entry("hobart", "gale"), entry("melbourne", "embers,orbit"),
-        entry("perth", "flare"), entry("sydney", "sabres,volt"));
-
-    private static final Map<String, String> NICKNAMES = Map.ofEntries(
-        entry("blaze", "blaze"), entry("tide", "tide"), entry("thunder", "thunder"), entry("cobras", "cobras"),
-        entry("falcons", "falcons"), entry("comets", "comets"), entry("sandstorm", "storm"), entry("storm", "storm"),
-        entry("arrows", "arrows"), entry("lancers", "lancers"), entry("mustangs", "mustangs"), entry("anchors", "anchors"),
-        entry("blitz", "blitz"), entry("gale", "gale"), entry("embers", "embers"), entry("orbit", "orbit"),
-        entry("flare", "flare"), entry("sabres", "sabres"), entry("volt", "volt"));
-
-    private static final Set<String> TEAM_WORDS = union(CITIES.keySet(), NICKNAMES.keySet());
-
-    /** How a team filter is named back to the shopper. */
-    private static final Map<String, String> TEAM_NAMES = Map.ofEntries(
-        entry("blaze", "Bengaluru Blaze"), entry("tide", "Mumbai Tide"), entry("thunder", "Chennai Thunder"),
-        entry("cobras", "Kolkata Cobras"), entry("falcons", "Delhi Falcons"), entry("comets", "Hyderabad Comets"),
-        entry("storm", "Jaipur Sandstorm"), entry("arrows", "Ahmedabad Arrows"), entry("lancers", "Lucknow Lancers"),
-        entry("mustangs", "Mohali Mustangs"), entry("anchors", "Adelaide Anchors"), entry("blitz", "Brisbane Blitz"),
-        entry("gale", "Hobart Gale"), entry("embers", "Melbourne Embers"), entry("orbit", "Melbourne Orbit"),
-        entry("flare", "Perth Flare"), entry("sabres", "Sydney Sabres"), entry("volt", "Sydney Volt"),
-        entry("embers,orbit", "Melbourne"), entry("sabres,volt", "Sydney"));
-
     private static final Map<String, String> COLOURS = Map.ofEntries(entry("navy", "navy"), entry("blue", "blue"),
         entry("yellow", "yellow"), entry("purple", "purple"), entry("orange", "orange"), entry("teal", "teal"),
         entry("red", "red"), entry("green", "green"), entry("pink", "pink"), entry("black", "black"), entry("white", "white"));
 
-    private static final Map<String, String> CATEGORY_NAMES = Map.of("jersey", "jerseys", "tee", "tees",
-        "hoodie", "hoodies and jackets", "shorts", "shorts", "bat", "bats", "accessory", "accessories");
-
     private static final Map<String, String> STATUS = Map.of("PENDING_PAYMENT", "waiting for payment", "PAID", "paid",
         "SHIPPED", "shipped", "DELIVERED", "delivered", "EXPIRED", "expired", "REFUND_REQUIRED", "refund due");
 
-    private static Set<String> union(Set<String> first, Set<String> second) {
-        var all = new java.util.HashSet<>(first);
-        all.addAll(second);
-        return Set.copyOf(all);
-    }
-
-    private static Map.Entry<String, String[]> item(String word, String category, String search) {
-        return entry(word, new String[] {category, search});
-    }
-
     private final Store store;
+    private final Duration refresh;
+    private volatile Vocabulary words;
+    private volatile Instant readAt = Instant.MIN;
 
     public ChatEngine(Store store) {
+        this(store, Duration.ofMinutes(1));
+    }
+
+    /** @param refresh how long the shop's words are kept before they are read from the store again */
+    ChatEngine(Store store, Duration refresh) {
         this.store = store;
+        this.refresh = refresh;
+    }
+
+    /** The shop's current words. If the store is briefly away, the last ones read are still used. */
+    private Vocabulary words() {
+        var known = words;
+        if (known != null && Instant.now().isBefore(readAt.plus(refresh))) return known;
+        try {
+            known = new Vocabulary(store.league(), store.categories(), store.kinds());
+        } catch (RuntimeException e) {
+            if (known == null) throw e;
+        }
+        readAt = Instant.now();
+        return words = known;
     }
 
     public Reply welcome() {
@@ -119,7 +77,9 @@ public final class ChatEngine {
     }
 
     public Reply reply(Conversation c, String message, String token) {
-        String text = fixTypos(clean(message));
+        String cleaned = clean(message);
+        if (cleaned.isEmpty()) return welcome();
+        String text = fixTypos(synonyms(cleaned));
         if (text.isEmpty()) return welcome();
 
         if (has(text, "\\b(start over|start again|reset|clear( all| filters)?)\\b")) {
@@ -163,13 +123,13 @@ public final class ChatEngine {
 
         var city = city(text);
         if (city != null ? !wantsProducts(text) : has(text, "\\b(t20|league)\\b") && !wantsProducts(text)) {
-            return new Reply(city == null ? "The T20 League has 18 teams, ten in India and eight in Australia, each with a home jersey you can put your name on."
+            return new Reply(city == null ? "The T20 League has " + words().teams.size() + " teams (" + in("IN").size() + " in India, "
+                    + in("AU").size() + " in Australia), each with a home jersey you can put your name on."
                 : "The " + city.name() + " home jersey can carry your name and number.", START, List.of(),
                 city == null ? new Link("See the T20 League", "/t20") : new Link("Open " + city.name(), "/t20/" + city.code()));
         }
         if (has(text, "\\b(shoes?|sneakers?|helmets?|gloves|pads)\\b")) {
-            return say("We don't sell that. We have jerseys, tees, hoodies and jackets, shorts, bats and accessories.",
-                List.of("Jerseys", "Bats", "Accessories"));
+            return say("We don't sell that. We have " + sold() + ".", List.of("Jerseys", "Bats", "Accessories"));
         }
         if (has(text, "^((show|see) )?(more|next)( please| results| options)?$")) {
             if (c.shown.isEmpty()) return say("Tell me what you're looking for first.", START);
@@ -195,8 +155,8 @@ public final class ChatEngine {
         if (excluded != null) {
             String word = excluded.group(1);
             if (COLOURS.containsKey(word)) c.colour = null;
-            else if (TEAM_WORDS.contains(word)) c.team = null;
-            else if (CATEGORIES.containsKey(word) || ITEMS.containsKey(word)) c.category = c.item = c.size = null;
+            else if (words().teamWords().contains(word)) c.team = null;
+            else if (words().categoryWords.containsKey(word) || words().items.containsKey(word)) c.category = c.item = c.size = null;
             else word = null;
             if (word != null) {
                 text = text.replace(excluded.group(), " ").trim();
@@ -211,7 +171,8 @@ public final class ChatEngine {
     }
 
     /** Folds whatever filters the message mentions into the conversation. False if it mentions none. */
-    private boolean apply(Conversation c, String text) {
+    private boolean apply(Conversation c, String message) {
+        String text = message;
         boolean found = false;
         String earlierCategory = c.category;
         boolean givesPrice = false, givesColour = false;
@@ -244,36 +205,60 @@ public final class ChatEngine {
             found = givesPrice = true;
         }
 
+        var shop = words();
+        String asked = text;
         String category = null, item = null;
+        Vocabulary.Item named = null;
         String size = size(text);
         for (String word : text.split(" ")) {
-            if (ITEMS.containsKey(word)) { category = ITEMS.get(word)[0]; item = ITEMS.get(word)[1]; }
-            else if (CATEGORIES.containsKey(word)) category = CATEGORIES.get(word);
+            if (shop.items.containsKey(word)) {
+                named = shop.items.get(word);
+                category = named.category();
+                item = named.head();
+            } else if (shop.categoryWords.containsKey(word)) {
+                category = shop.categoryWords.get(word);
+            }
         }
-        // "something for practice" names a range without naming its category
-        if (category == null) {
-            if (has(text, "\\b(practice|training)\\b")) category = "shorts";
-            else if (has(text, "\\btrack\\b")) category = "hoodie";
+        // "track pants", "training tees", "kashmir": a word from a product's name narrows the search
+        var modifiers = new ArrayList<String>();
+        for (String word : text.split(" ")) {
+            var used = shop.modifiers.get(word);
+            if (used == null || shop.items.containsKey(word) || shop.categoryWords.containsKey(word)
+                    || shop.teamWords().contains(word) || COLOURS.containsKey(word)) continue;
+            if (named != null) {
+                if (named.modifiers().contains(word)) modifiers.add(word);
+                continue;
+            }
+            String current = category != null ? category : c.category;
+            if (current != null && used.contains(current)) {
+                modifiers.add(word);
+                category = current;
+            } else if (category == null && !VAGUE.contains(word)) {
+                modifiers.add(word);
+                if (used.size() == 1) category = used.iterator().next();
+                else c.category = c.size = null; // used in several categories, so search them all
+                found = true;
+            }
         }
+        if (!modifiers.isEmpty()) item = String.join(" ", modifiers) + (named == null ? "" : " " + item);
         if (category != null) {
             if (!category.equals(c.category)) c.size = null; // bats and accessories use their own sizes
             c.category = category;
             c.item = item;
             found = true;
+        } else if (!modifiers.isEmpty()) {
+            c.item = item;
         }
-        for (String word : text.split(" ")) {
-            if (RANGES.contains(word) && c.category != null && !c.category.equals("accessory")) { c.item = word; found = true; }
-        }
-        for (var names : List.of(CITIES, NICKNAMES)) { // a nickname is more exact than its city
-            for (String word : text.split(" ")) {
-                if (names.containsKey(word)) { c.team = names.get(word); c.colour = null; found = true; }
+        for (var names : List.of(shop.cities, shop.nicknames)) { // a nickname is more exact than its city
+            for (var name : names.entrySet()) {
+                if (mentions(asked, name.getKey())) { c.team = name.getValue(); c.colour = null; found = true; }
             }
         }
         for (String word : text.split(" ")) {
             if (COLOURS.containsKey(word)) {
                 c.colour = COLOURS.get(word);
                 givesColour = true;
-                if (!has(text, "\\b(" + String.join("|", TEAM_WORDS) + ")\\b")) c.team = null;
+                if (!namesTeam(text)) c.team = null;
                 found = true;
             }
         }
@@ -282,10 +267,10 @@ public final class ChatEngine {
         // A new kind of thing starts afresh: the old colour and price were about something else
         boolean newKind = category != null && earlierCategory != null && !category.equals(earlierCategory);
         if (has(text, "\\b(gifts?|presents?|suggest|recommend|something|anything|everything|stuff|things|gear|merch|merchandise|products|all products|popular|best|new|latest)\\b")) {
-            if (category == null) {
+            if (category == null && modifiers.isEmpty()) {
                 c.category = c.item = c.size = null;
                 newKind = true;
-                if (!has(text, "\\b(" + String.join("|", TEAM_WORDS) + ")\\b")) c.team = null;
+                if (!namesTeam(text)) c.team = null;
             }
             found = true;
         }
@@ -324,9 +309,9 @@ public final class ChatEngine {
         if ((long) (c.page + 1) * PER_PAGE < page.total()) chips.add("Show more");
         chips.add("Tell me about the first one");
         if (page.total() > 1) chips.add("Compare the first and second");
-        boolean clothing = c.category != null && !c.category.equals("bat") && !c.category.equals("accessory");
+        boolean clothing = Set.of("jersey", "tee", "hoodie", "shorts").contains(c.category == null ? "" : c.category);
         if (c.category == null) chips.add("Jerseys");
-        else if (c.team == null) chips.add("Mumbai");
+        else if (c.team == null && !words().cities.isEmpty()) chips.add(capital(words().nicknames.keySet().iterator().next()));
         else if (clothing && c.size == null) chips.add("Size M");
         if (c.max == null) chips.add("Under ₹500");
         if (c.size != null) chips.add("Any size");
@@ -343,9 +328,9 @@ public final class ChatEngine {
     }
 
     /** Whether a message about a team asks for things to buy, not only for the team. */
-    private static boolean wantsProducts(String text) {
+    private boolean wantsProducts(String text) {
         for (String word : text.split(" ")) {
-            if (CATEGORIES.containsKey(word) || ITEMS.containsKey(word) || COLOURS.containsKey(word)) return true;
+            if (words().categoryWords.containsKey(word) || words().items.containsKey(word) || COLOURS.containsKey(word)) return true;
         }
         return has(text, "\\b(\\d{2,6}|cheap|cheaper|cheapest|budget|gifts?|stuff|things|gear|merch|merchandise|products|size)\\b");
     }
@@ -388,13 +373,18 @@ public final class ChatEngine {
         return q;
     }
 
-    private static String describe(Conversation c) {
+    private String describe(Conversation c) {
+        var shop = words();
         var words = new ArrayList<String>();
         if (c.colour != null) words.add(c.colour);
-        if (c.team != null) words.add(TEAM_NAMES.get(c.team));
-        if (c.item != null && RANGES.contains(c.item)) words.add(c.item + " " + CATEGORY_NAMES.get(c.category));
-        else words.add(c.item != null ? (c.item.endsWith("s") ? c.item : c.item + "s")
-            : c.category != null ? CATEGORY_NAMES.get(c.category) : "products");
+        if (c.team != null) words.add(shop.teamNames.getOrDefault(c.team, c.team));
+        String kind = c.category == null ? "products" : shop.categoryNames.getOrDefault(c.category, c.category);
+        if (c.item == null) words.add(kind);
+        else {
+            String last = c.item.substring(c.item.lastIndexOf(' ') + 1);
+            if (shop.items.containsKey(last)) words.add(c.item.endsWith("s") ? c.item : c.item + "s");
+            else words.add(c.item + " " + kind);
+        }
         if (c.size != null) words.add("in size " + c.size);
         if (c.min != null && c.max != null) words.add("from " + rupees(c.min * 100) + " to " + rupees(c.max * 100));
         else if (c.max != null) words.add("up to " + rupees(c.max * 100));
@@ -455,7 +445,9 @@ public final class ChatEngine {
             return say("There's no support team, as this is a learning project. I can help with products, stock and your order status.", START);
         }
         if (has(text, "\\b(discounts?|offers?|sale|coupons?|promo( code)?|deals?)\\b")) {
-            return say("There are no discounts or coupons running. Our lowest prices start at ₹99.",
+            var cheapest = store.search(Map.of("sort", "cheapest", "pageSize", "1")).items();
+            return say("There are no discounts or coupons running."
+                    + (cheapest.isEmpty() ? "" : " Our lowest prices start at " + rupees(cheapest.getFirst().pricePaise()) + "."),
                 List.of("Gifts under ₹500", "Cheapest tees"));
         }
         if (has(text, "\\bgift ?cards?\\b")) return say("We don't sell gift cards.", List.of("Gifts under ₹500"));
@@ -470,13 +462,17 @@ public final class ChatEngine {
                 List.of(product), new Link("Open product page", "/products/" + product.id()));
         }
         if (has(text, "\\b(what|which) teams\\b|\\b(list|show)( me)?( all)?( the)? teams\\b|^teams$")) {
-            return say("The T20 League has 18 teams. India: Bengaluru, Mumbai, Chennai, Kolkata, Delhi, Hyderabad, Jaipur, Ahmedabad, Lucknow and Mohali. "
-                + "Australia: Adelaide, Brisbane, Hobart, Melbourne (two teams), Perth and Sydney (two teams).",
-                List.of("Mumbai gear", "Chennai gear", "Sydney gear", "Perth gear", "T20 League"));
+            var chips = new ArrayList<String>();
+            for (var country : List.of("IN", "AU")) {
+                in(country).stream().limit(2).forEach(t -> chips.add(capital(t.substring(t.lastIndexOf(' ') + 1)) + " gear"));
+            }
+            chips.add("T20 League");
+            return say("The T20 League has " + words().teams.size() + " teams. India: " + String.join(", ", in("IN"))
+                + ". Australia: " + String.join(", ", in("AU")) + ".", chips);
         }
         if (has(text, "\\bwhat (do|can) (you|i) (sell|buy|have|get)( here)?$|\\bwhat (products|items|categories)\\b|^(categories|products list)$")) {
-            return say("We have jerseys, tees, hoodies and jackets, shorts, bats and accessories.",
-                List.of("Jerseys", "Tees", "Hoodies", "Shorts", "Bats", "Accessories"));
+            return say("We have " + sold() + ".",
+                words().categoryNames.values().stream().map(name -> capital(name.split(" ")[0])).toList());
         }
         if (has(text, "\\b(what|which) colou?rs\\b") && reference(c, text) == null) {
             return say("Products come in their team's colour: navy, blue, yellow, purple, orange, teal, red, green or pink. Name a colour to filter by it.",
@@ -545,9 +541,13 @@ public final class ChatEngine {
     }
 
     /** "hoddie" becomes "hoodie": fixes one wrong, missing, extra or swapped letter in longer shop words. */
-    public static String fixTypos(String text) {
+    private String fixTypos(String text) {
+        var shop = words();
         var known = new ArrayList<String>();
-        for (var words : List.of(CATEGORIES.keySet(), ITEMS.keySet(), TEAM_WORDS, COLOURS.keySet())) known.addAll(words);
+        for (var group : List.of(shop.categoryWords.keySet(), shop.items.keySet(), shop.teamWords(), COLOURS.keySet())) {
+            known.addAll(group);
+        }
+        shop.modifiers.keySet().stream().filter(word -> word.length() >= 6).forEach(known::add);
         known.sort(null);
         var out = new ArrayList<String>();
         for (String word : text.split(" ")) {
@@ -593,15 +593,41 @@ public final class ChatEngine {
 
     /** The team a message means: by nickname, or by city when only one team plays there. */
     private Model.City city(String text) {
-        if (!has(text, "\\b(bengaluru|bangalore|mumbai|chennai|kolkata|delhi|hyderabad|jaipur|ahmedabad|lucknow|mohali|punjab"
-                + "|adelaide|brisbane|hobart|melbourne|perth|sydney"
-                + "|anchors|blitz|gale|embers|orbit|flare|sabres|volt)\\b")) return null;
-        String wanted = text.replace("bangalore", "bengaluru").replace("punjab", "mohali");
-        var teams = store.league();
-        var named = teams.stream().filter(t -> mentions(wanted, t.name().split(" ")[1])).findFirst();
-        if (named.isPresent()) return named.get();
-        var inCity = teams.stream().filter(t -> mentions(wanted, t.name().split(" ")[0])).toList();
-        return inCity.size() == 1 ? inCity.getFirst() : null;
+        var shop = words();
+        for (var names : List.of(shop.nicknames, shop.cities)) {
+            for (var name : names.entrySet()) {
+                if (!name.getValue().contains(",") && mentions(text, name.getKey())) {
+                    return shop.teams.stream().filter(t -> t.code().equals(name.getValue())).findFirst().orElse(null);
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean namesTeam(String text) {
+        return words().teamWords().stream().anyMatch(word -> mentions(text, word));
+    }
+
+    /** Team names in one country, in the store's order. */
+    private List<String> in(String country) {
+        return words().teams.stream().filter(t -> country.equals(t.country())).map(Model.City::name).toList();
+    }
+
+    /** "jerseys, tees, ... and accessories", from the store's categories. */
+    private String sold() {
+        var names = new ArrayList<>(words().categoryNames.values());
+        if (names.size() < 2) return String.join("", names);
+        return String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.getLast();
+    }
+
+    private static String capital(String word) {
+        return word.isEmpty() ? word : Character.toUpperCase(word.charAt(0)) + word.substring(1);
+    }
+
+    private static String synonyms(String text) {
+        var out = new ArrayList<String>();
+        for (String word : text.split(" ")) out.add(SYNONYMS.getOrDefault(word, word));
+        return String.join(" ", out);
     }
 
     private static boolean mentions(String text, String word) {

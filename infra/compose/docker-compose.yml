@@ -42,7 +42,7 @@ services:
     mem_limit: 512m
   chat-service:
     build: ../../services/chat-service
-    image: boundary-wear/chat-service:${CHAT_VERSION:-1.1.0}
+    image: boundary-wear/chat-service:${CHAT_VERSION:-1.2.0}
     environment:
       STORE_URL: http://store-service:8080
     ports: ["127.0.0.1:8081:8081"]

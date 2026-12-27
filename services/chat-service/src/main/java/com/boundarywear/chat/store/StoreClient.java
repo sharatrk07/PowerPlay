@@ -48,7 +48,19 @@ public class StoreClient implements Store {
     @Override
     public List<Model.City> league() {
         return http.get().uri("/api/v1/league").retrieve().body(LIST).stream()
-            .map(t -> new Model.City((String) t.get("code"), (String) t.get("name"))).toList();
+            .map(t -> new Model.City((String) t.get("code"), (String) t.get("name"), (String) t.get("country"))).toList();
+    }
+
+    @Override
+    public List<Model.Category> categories() {
+        return http.get().uri("/api/v1/categories").retrieve().body(LIST).stream()
+            .map(c -> new Model.Category((String) c.get("code"), (String) c.get("name"))).toList();
+    }
+
+    @Override
+    public List<Model.Kind> kinds() {
+        return http.get().uri("/api/v1/product-kinds").retrieve().body(LIST).stream()
+            .map(k -> new Model.Kind((String) k.get("category"), (String) k.get("name"))).toList();
     }
 
     @Override
