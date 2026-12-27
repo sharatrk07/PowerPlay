@@ -9,7 +9,7 @@
 | `core/` | Sign-in, theme, payments and data types |
 | `shared/` | Small pieces used by many pages: icons, product card, status badge |
 | `features/` | One folder per page or feature |
-| `player3d/` | The 3D character code |
+| `player3d/` | All 3D: the player, team-page entrance, the 360° view (`turntable.ts`), clothing (`garments.ts`) and item models (`items.ts`) |
 
 Every component folder has a `.ts` file (logic), a `.html` file (layout) and a `.css` file (look).
 Rules used by several pages are in `src/styles.css`.

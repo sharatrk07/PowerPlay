@@ -1,4 +1,4 @@
-# Boundary Wear: database and API contracts (draft 1)
+# PowerPlay: database and API contracts (draft 1)
 
 ## Conventions
 - Money is stored as integer paise. The server calculates every price.

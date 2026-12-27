@@ -17,6 +17,16 @@ export interface Kit {
   primary: string; second: string; dark: string; trim: string; sleeve: string;
   collar: string; ink: string; accent: string; skin: string; hair: string; eye: string;
   shortName: string; crestPath: string;
+  /** For the shop's 360° view: a garment other than the home jersey. */
+  wear?: {
+    /** How far the sleeve runs down the arm: about .66 is short, 1.85 reaches the wrist. */
+    cuff: number;
+    /** Height the trousers stop at. Below it the leg is bare. */
+    hem: number;
+    hood: boolean;
+    front(g: CanvasRenderingContext2D): void;
+    back(g: CanvasRenderingContext2D): void;
+  };
 }
 
 const PARS = /* glsl */ `
@@ -25,7 +35,7 @@ uniform vec3 cPrimary, cSecond, cDark, cTrim, cSleeve, cCollar, cAccent, cSkin, 
 uniform sampler2D uBack, uFront;
 uniform vec3 uMouth; uniform float uEyeY, uEyeX, uWaist, uAnkle, uNeckY, uNeckZ, uWide, uFoot, uBeard, uTache, uGoatee, uBrow, uFaceZ, uFaceY0, uFaceY1, uPhoto;
 uniform sampler2D uFace;
-uniform float uRefined;
+uniform float uRefined, uCuff, uHem;
 float skinGlow;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise(vec3 p) {
@@ -44,14 +54,15 @@ const PAINT = /* glsl */ `
   vec3 col = cSkin * mix(1., .97 + .06 * noise(p * 6.), uPhoto);
   float rough = .55;
   skinGlow = 0.;
-  if (vInfo.z > .5 && arm >= .66) skinGlow = uRefined;
+  if (vInfo.z > .5 && arm >= uCuff) skinGlow = uRefined;
   if (vInfo.z > .5) {
-    if (arm < .66) { col = cSleeve; rough = .8; if (arm > .57) col = cTrim; }
+    if (arm < uCuff) { col = cSleeve; rough = .8; if (arm > uCuff - .09) col = cTrim; }
   } else if (p.y < uWaist) {
     col = cDark; rough = .85;
     float axis = mix(uFoot, uFoot * .55, clamp((p.y - uAnkle) / (uWaist - 1.2 - uAnkle), 0., 1.));
     if (ax - axis > .3 && abs(p.z - .05) < .17) col = cAccent;
     if (p.y > uWaist - .28) col = cDark * .7;
+    if (p.y < uHem) { col = cSkin; rough = .55; skinGlow = uRefined; }
   } else if (p.y < collarY) {
     float t = clamp((p.y - uWaist) / (uNeckY - uWaist), 0., 1.);
     col = mix(cSecond, cPrimary, smoothstep(.15, .75, t)); rough = .8;
@@ -216,10 +227,12 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     g.fillText(text, 256, y, 400);
   };
   const back = printTexture(g => {
+    if (kit.wear) return kit.wear.back(g);
     lettering(g, name.text, 130, name.text.length > 7 ? 60 : 76);
     lettering(g, name.num, 335, 210);
   });
   const front = printTexture(g => {
+    if (kit.wear) return kit.wear.front(g);
     lettering(g, kit.shortName, 198, 64);
     g.save();
     g.translate(-106, 0);
@@ -244,7 +257,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     uMouth: { value: new THREE.Vector3(...meta.mouth) }, uEyeY: { value: eyeY }, uEyeX: { value: meta.eyes[0][0] },
     uWide: { value: Math.abs(meta.bones.find(b => b.name === 'uarmL')!.pos[0]) / 2.09 },
     uFoot: { value: Math.abs(meta.feet[0].x) }, uBeard: { value: style.beard }, uTache: { value: style.tache },
-    uGoatee: { value: style.goatee }, uBrow: { value: style.brow }, uRefined: { value: 1 }, uPhoto: { value: 1 }, uFace: { value: faceTexture(meta.face.map) },
+    uGoatee: { value: style.goatee }, uBrow: { value: style.brow }, uRefined: { value: 1 }, uCuff: { value: kit.wear?.cuff ?? .66 }, uHem: { value: kit.wear?.hem ?? -100 }, uPhoto: { value: 1 }, uFace: { value: faceTexture(meta.face.map) },
     uFaceZ: { value: meta.face.z }, uFaceY0: { value: meta.face.y0 }, uFaceY1: { value: meta.face.y1 }, uWaist: { value: meta.waist }, uAnkle: { value: meta.ankle }, uNeckY: { value: meta.neck[1] }, uNeckZ: { value: meta.neck[2] },
   };
   const skin = new THREE.MeshStandardMaterial({ roughness: .6 });
@@ -336,6 +349,17 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     knot.position.set(0, meta.height + .3, -.1).sub(headAt);
     knot.castShadow = true;
     head.add(knot);
+  }
+
+  if (kit.wear?.hood) {
+    // the hood lies folded back behind the neck, and moves with the chest
+    const cloth = new THREE.MeshStandardMaterial({ color: kit.primary, roughness: .85, side: THREE.DoubleSide });
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(1.25, 32, 20, 0, Math.PI * 2, Math.PI * .42, Math.PI * .58), cloth);
+    hood.scale.set(1.15, 1, .75);
+    hood.position.set(0, meta.neck[1] + .15, meta.neck[2] - .7).sub(rest('chest'));
+    hood.rotation.x = .35;
+    hood.castShadow = true;
+    bone('chest').add(hood);
   }
 
   // Face details that come with the base model: teeth and eyelashes.

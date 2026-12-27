@@ -47,7 +47,7 @@ export async function openRazorpay(
       order_id: start.razorpayOrderId,
       amount: start.amount,
       currency: 'INR',
-      name: 'Boundary Wear',
+      name: 'PowerPlay',
       description,
       timeout: start.secondsLeft,
       handler: (r: Success) =>

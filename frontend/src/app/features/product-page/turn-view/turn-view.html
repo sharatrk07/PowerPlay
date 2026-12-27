@@ -1,0 +1,8 @@
+<div #host class="canvas"></div>
+@if (state() === 'ready') {
+  <span class="hint">360° · drag to turn</span>
+  <button type="button" class="turn left" aria-label="Turn left" (click)="turn(-1)">‹</button>
+  <button type="button" class="turn right" aria-label="Turn right" (click)="turn(1)">›</button>
+} @else {
+  <p role="status">{{ state() === 'loading' ? 'Loading the 3D view…' : '3D is not available for this item.' }}</p>
+}

@@ -29,10 +29,28 @@
 .main-shot {
   flex: 1;
 }
-.main-shot img {
-  width: 100%;
+.stack {
+  position: relative;
   aspect-ratio: 1;
+}
+.stack > * {
+  position: absolute;
+  inset: 0;
+}
+.stack img {
+  width: 100%;
+  height: 100%;
   border-radius: 12px;
+}
+.stack .away {
+  visibility: hidden;
+}
+.thumbs .angle img {
+  background: #23274a;
+}
+.thumbs .spin {
+  min-height: 56px;
+  font-weight: 800;
 }
 .buy {
   display: flex;
@@ -42,6 +60,18 @@
 @media (max-width: 800px) {
   .detail {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .gallery {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .thumbs {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .thumbs button {
+    flex: none;
+    width: 64px;
   }
 }
 .print {

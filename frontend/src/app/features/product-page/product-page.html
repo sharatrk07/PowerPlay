@@ -6,11 +6,24 @@
     <div class="gallery">
       <div class="thumbs">
         @for (i of product.value().images; track i.url; let n = $index) {
-          <button [class.on]="shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n)"><img [src]="i.url" alt=""></button>
+          <button type="button" [class.on]="shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n)"><img [src]="i.url" alt=""></button>
+        }
+        @for (src of turned(); track $index; let n = $index) {
+          <button type="button" class="angle" [attr.aria-label]="angles[n].name + ' view'" [title]="angles[n].name"
+                  (click)="shown.set('live'); view.face(angles[n].turn)"><img [src]="src" alt=""></button>
+        }
+        @if (!noModel()) {
+          <button type="button" class="spin" [class.on]="shown() === 'live'" aria-label="360 degree view" (click)="shown.set('live')">360°</button>
         }
       </div>
       <div class="panel main-shot">
-        <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
+        <div class="stack">
+          <app-turn-view #view [product]="product.value()" [class.away]="shown() !== 'live'" (pictures)="turned.set($event)"
+                         (failed)="noModel.set(true); shown.set(0)" />
+          @if (shown() !== 'live') {
+            <img [src]="product.value().images[$any(shown())]?.url" [alt]="product.value().name">
+          }
+        </div>
       </div>
     </div>
 

@@ -6,10 +6,11 @@ import { Auth } from '../../core/auth';
 import { Icon } from '../../shared/icon/icon';
 import { ProductDetail, ProductPage as Page } from '../../core/catalogue.models';
 import { ProductCard } from '../../shared/product-card/product-card';
+import { ANGLES, TurnView } from './turn-view/turn-view';
 
 @Component({
   selector: 'app-product-page',
-  imports: [CurrencyPipe, RouterLink, ProductCard, Icon],
+  imports: [CurrencyPipe, RouterLink, ProductCard, Icon, TurnView],
   templateUrl: './product-page.html',
   styleUrl: './product-page.css',
 })
@@ -20,10 +21,21 @@ export class ProductPage {
   id = input.required<string>();
 
   // Everything chosen on the page resets when the product changes
-  shown = linkedSignal(() => {
+  /** A flat picture by its number, or the turning 3D model. */
+  shown = linkedSignal<number | 'live'>(() => {
     this.id();
-    return 0;
+    return 'live';
   });
+  /** Pictures of the 3D model from each side. */
+  turned = linkedSignal<string[]>(() => {
+    this.id();
+    return [];
+  });
+  noModel = linkedSignal(() => {
+    this.id();
+    return false;
+  });
+  readonly angles = ANGLES;
   picked = linkedSignal(() => {
     this.id();
     return '';
