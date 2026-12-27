@@ -1,14 +1,17 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, tap, throwError } from 'rxjs';
 
 const KEY = 'bw-token';
 
+function claims(token: string): { exp: number; role?: string } {
+  return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+}
+
 function usable(token: string | null): string | null {
   try {
-    const part = token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(part)).exp * 1000 > Date.now() ? token : null;
+    return claims(token!).exp * 1000 > Date.now() ? token : null;
   } catch {
     return null;
   }
@@ -18,6 +21,8 @@ function usable(token: string | null): string | null {
 export class Auth {
   private http = inject(HttpClient);
   token = signal(usable(localStorage.getItem(KEY)));
+  // Only decides whether to show the link; the server checks the role on every admin request
+  admin = computed(() => !!this.token() && claims(this.token()!).role === 'ADMIN');
 
   submit(path: 'login' | 'register', body: object) {
     return this.http.post<{ token: string }>(`/api/v1/auth/${path}`, body).pipe(tap(r => this.save(r.token)));

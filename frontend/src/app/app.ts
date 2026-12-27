@@ -17,6 +17,7 @@ import { CATEGORY_LIST } from './models';
       <form role="search" (submit)="$event.preventDefault(); search(q.value)">
         <input #q type="search" placeholder="Search jerseys, teams" aria-label="Search">
       </form>
+      @if (auth.admin()) { <a routerLink="/admin">Admin</a> }
       <a routerLink="/orders">Orders</a>
       <a routerLink="/cart">Cart</a>
       @if (auth.token()) {

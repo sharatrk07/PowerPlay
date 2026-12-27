@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AdminPage } from './admin';
 import { CartPage } from './cart';
 import { Catalogue } from './catalogue';
 import { Home } from './home';
@@ -20,6 +21,7 @@ export const routes: Routes = [
   { path: 'cart', component: CartPage },
   { path: 'checkout', component: Checkout },
   { path: 'orders', component: Orders },
+  { path: 'admin', component: AdminPage },
   { path: 'orders/:id', component: OrderPage },
   { path: '**', redirectTo: '' },
 ];
