@@ -1,0 +1,60 @@
+# The public server: only what version 1 uses, and only the HTTPS server is reachable from outside.
+name: powerplay
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: boundarywear
+      POSTGRES_USER: bw
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?missing in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../infra/docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bw", "-d", "boundarywear"]
+      interval: 3s
+      retries: 20
+    mem_limit: 512m
+  store-service:
+    build: ../services/store-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/boundarywear
+      DB_PASSWORD: ${DB_PASSWORD:?missing in .env}
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+      # no pretend payments on a public site, even before Razorpay keys are added
+      APP_PAYMENTS_STUB: "false"
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 768m
+  chat-service:
+    build: ../services/chat-service
+    restart: unless-stopped
+    environment:
+      STORE_URL: http://store-service:8080
+    depends_on: [store-service]
+    mem_limit: 256m
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    depends_on: [store-service, chat-service]
+    mem_limit: 64m
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?missing in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web]
+    mem_limit: 128m
+volumes:
+  pgdata:
+  caddy-data:

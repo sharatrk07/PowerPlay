@@ -24,7 +24,9 @@ export class Login {
             ? 'Wrong email or password.'
             : e.status === 409
               ? 'That email is already registered.'
-              : 'Could not continue. Check your details and try again.',
+              : e.status === 429
+                ? 'Too many attempts. Wait a minute and try again.'
+                : 'Could not continue. Check your details and try again.',
         ),
     });
   }
