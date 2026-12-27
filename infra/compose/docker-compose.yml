@@ -45,5 +45,19 @@ services:
     ports: ["127.0.0.1:4200:80"]
     depends_on: [store-service]
     mem_limit: 64m
+  # Public link through zrok. Off unless asked for: docker compose --profile share up -d
+  share:
+    image: openziti/zrok2
+    profiles: [share]
+    user: "0"
+    environment:
+      HOME: /mnt
+      PFXLOG_NO_JSON: "true"
+    volumes:
+      - ${HOME}/.zrok2:/mnt/.zrok2
+    entrypoint: ["zrok2"]
+    command: ["share", "public", "http://frontend:80", "--headless"]
+    depends_on: [frontend]
+    mem_limit: 128m
 volumes:
   pgdata:

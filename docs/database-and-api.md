@@ -255,6 +255,7 @@ CREATE INDEX chat_messages_session_idx ON chat_messages (session_id, id);
 - Keys come from `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `infra/compose/.env`. Live keys are refused.
 - `POST /api/v1/payments/razorpay/webhook`: no login; checks `X-Razorpay-Signature` with `RAZORPAY_WEBHOOK_SECRET`. Handles `payment.captured` and `order.paid`, and skips repeated event ids.
 - To test from a laptop, run `zrok2 share public localhost:4200` and register `<that address>/api/v1/payments/razorpay/webhook` in Razorpay (test mode). Stop the share afterwards.
+- Or share from Docker: `docker compose --profile share up -d --build`, then `docker compose logs share` for the address (uses your enabled `~/.zrok2`). Stop with `docker compose stop share`.
 
 ## Admin (ADMIN role only, under `/api/v1/admin`)
 

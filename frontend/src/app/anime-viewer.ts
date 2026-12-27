@@ -16,7 +16,7 @@ const CAST = {
 
 /** The team and edition behind a jersey picture, or null when there is no character for it. */
 export function animeJersey(url: string | undefined) {
-  const found = /^\/art\/(kitsune|ronin|shinobi|mecha|oni|sakura)-(jersey|away|night|comic)\.svg$/.exec(url ?? '');
+  const found = /^\/art\/(kitsune|ronin|shinobi|mecha|oni|sakura)-(jersey|away|night|comic|fan)\.svg$/.exec(url ?? '');
   return found ? { team: found[1] as keyof typeof CAST, edition: found[2], front: url!,
     back: url!.replace('.svg', '-back.svg') } : null;
 }

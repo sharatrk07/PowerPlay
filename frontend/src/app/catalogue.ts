@@ -5,6 +5,7 @@ import { CATEGORY_LIST, ProductPage, TEAM_LIST } from './models';
 import { ProductCard } from './product-card';
 
 const PRICES: Record<string, { label: string; params: Record<string, number> }> = {
+  budget: { label: 'Under ₹500', params: { maxPrice: 500 } },
   low: { label: 'Under ₹1,000', params: { maxPrice: 999 } },
   mid: { label: '₹1,000 to ₹2,000', params: { minPrice: 1000, maxPrice: 2000 } },
   high: { label: 'Above ₹2,000', params: { minPrice: 2001 } },
