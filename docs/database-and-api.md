@@ -264,3 +264,9 @@ CREATE INDEX chat_messages_session_idx ON chat_messages (session_id, id);
 - `GET /products/{id}/variants`, `PUT /variants/{id}` (stock; not below what unpaid orders hold).
 - Make an account admin: `update store.users set role='ADMIN' where email='...';` then log in again.
 
+
+## Tests
+
+- Backend: `(cd services/store-service && ./mvnw test)`; includes 20 buyers racing for one item and repeated webhooks.
+- Browser journey (app running): `(cd e2e && npm ci && npx playwright install chromium && npm test)`.
+- Load (app running): `docker run --rm -i --network boundary-wear_default grafana/k6 run - < load/products.js`
