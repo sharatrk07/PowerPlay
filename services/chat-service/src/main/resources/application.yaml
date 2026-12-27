@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: chat-service
+server:
+  port: 8081
+  tomcat:
+    threads:
+      max: 20      # a small service: keep thread memory low
+      min-spare: 2
+app:
+  version: "@project.version@"
+  store-url: ${STORE_URL:http://localhost:8080}

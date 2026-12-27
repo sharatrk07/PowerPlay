@@ -40,10 +40,18 @@ services:
       postgres:
         condition: service_healthy
     mem_limit: 512m
+  chat-service:
+    build: ../../services/chat-service
+    image: boundary-wear/chat-service:${CHAT_VERSION:-1.1.0}
+    environment:
+      STORE_URL: http://store-service:8080
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on: [store-service]
+    mem_limit: 256m
   frontend:
     build: ../../frontend
     ports: ["127.0.0.1:4200:80"]
-    depends_on: [store-service]
+    depends_on: [store-service, chat-service]
     mem_limit: 64m
   # Public link through zrok. Off unless asked for: docker compose --profile share up -d
   share:

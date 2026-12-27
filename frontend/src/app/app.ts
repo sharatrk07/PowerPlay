@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Auth } from './auth';
+import { Chat } from './chat';
 import { Icon } from './icon';
 import { CATEGORY_LIST } from './models';
 import { Theme } from './theme';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, Chat],
   template: `
     <div class="offer">New: the T20 League, ten city teams. Original designs.</div>
     <header class="site-header">
@@ -44,6 +45,7 @@ import { Theme } from './theme';
     </header>
     <main><router-outlet /></main>
     <footer>Boundary Wear is a learning project. Teams are fictional and no real money is taken.</footer>
+    <app-chat />
   `,
 })
 export class App {

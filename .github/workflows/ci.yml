@@ -18,3 +18,17 @@ jobs:
           java-version: 21
           cache: maven
       - run: chmod +x mvnw && ./mvnw -B verify
+
+  chat-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/chat-service
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: chmod +x mvnw && ./mvnw -B verify

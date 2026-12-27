@@ -47,3 +47,12 @@ test('a wrong password is refused', async ({ page }) => {
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('Wrong email or password.');
 });
+
+test('the shop assistant finds products', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open shop assistant' }).click();
+  await expect(page.getByText(/^Hi! I can find products/)).toBeVisible();
+  await page.getByLabel('Message').fill('kitsune jerseys under 2000');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText(/found: Kitsune jerseys/)).toBeVisible();
+});
