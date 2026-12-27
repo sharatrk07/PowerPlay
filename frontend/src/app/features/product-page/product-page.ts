@@ -2,15 +2,14 @@ import { CurrencyPipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AnimeViewer, animeJersey } from '../anime-viewer/anime-viewer';
 import { Auth } from '../../core/auth';
 import { Icon } from '../../shared/icon/icon';
-import { ProductDetail, ProductPage as Page, teamName } from '../../core/catalogue.models';
+import { ProductDetail, ProductPage as Page } from '../../core/catalogue.models';
 import { ProductCard } from '../../shared/product-card/product-card';
 
 @Component({
   selector: 'app-product-page',
-  imports: [CurrencyPipe, RouterLink, ProductCard, AnimeViewer, Icon],
+  imports: [CurrencyPipe, RouterLink, ProductCard, Icon],
   templateUrl: './product-page.html',
   styleUrl: './product-page.css',
 })
@@ -19,7 +18,6 @@ export class ProductPage {
   private router = inject(Router);
   private auth = inject(Auth);
   id = input.required<string>();
-  team = teamName;
 
   // Everything chosen on the page resets when the product changes
   shown = linkedSignal(() => {
@@ -44,14 +42,6 @@ export class ProductPage {
     const code = this.product.hasValue() ? this.product.value().team_code : null;
     return code ? { url: '/api/v1/products', params: { team: code, pageSize: 5 } } : undefined;
   });
-  art = computed(() =>
-    this.product.hasValue() ? animeJersey(this.product.value().images[0]?.url) : null,
-  );
-  flat = linkedSignal(() => {
-    this.id();
-    return false;
-  });
-  in3d = computed(() => !!this.art() && !this.flat());
   related = computed(() =>
     this.sameTeam.hasValue()
       ? this.sameTeam

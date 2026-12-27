@@ -10,7 +10,13 @@
     <app-icon [name]="open() ? 'close' : 'menu'" />
   </button>
   <div id="menu" class="menu" [class.open]="open()" (click)="closeAfter($event)">
-    <a class="t20" routerLink="/t20" routerLinkActive="on">T20 League</a>
+    <nav class="t20s" aria-label="Leagues">
+      @for (l of leagues; track l.country) {
+        <a [class]="'t20 ' + l.theme" routerLink="/t20" [queryParams]="l.query" routerLinkActive="on" [routerLinkActiveOptions]="exact">
+          <img [src]="l.badge" alt="" width="28" height="28">{{ l.name.replace(' League', '') }}
+        </a>
+      }
+    </nav>
     <form role="search" (submit)="$event.preventDefault(); search(q.value); open.set(false)">
       <app-icon name="search" />
       <input #q type="search" placeholder="Search jerseys, teams" aria-label="Search">

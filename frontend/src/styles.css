@@ -342,3 +342,19 @@ aside .btn {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The two leagues. Anything inside one of these takes that country's colours. */
+.theme-in {
+  --hot: #ff9933;
+  --deep: #14206b;
+  --night: #12123a;
+  --scene: url('/leagues/india.svg');
+  --crest: url('/leagues/india-badge.svg');
+}
+.theme-au {
+  --hot: #ffcd00;
+  --deep: #00573f;
+  --night: #04291f;
+  --scene: url('/leagues/australia.svg');
+  --crest: url('/leagues/australia-badge.svg');
+}

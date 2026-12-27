@@ -16,11 +16,6 @@ public class CatalogController {
         this.jdbc = jdbc;
     }
 
-    @GetMapping("/teams")
-    public List<Map<String, Object>> teams() {
-        return jdbc.sql("SELECT * FROM teams ORDER BY name").query().listOfRows();
-    }
-
     @GetMapping("/categories")
     public List<Map<String, Object>> categories() {
         return jdbc.sql("SELECT * FROM categories ORDER BY name").query().listOfRows();

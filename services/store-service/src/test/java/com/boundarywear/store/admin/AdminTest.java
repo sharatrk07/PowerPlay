@@ -38,7 +38,7 @@ class AdminTest {
     @Test
     void ordersMoveForwardAndHeldStockIsProtected() {
         var variant = jdbc.sql("SELECT v.id FROM product_variants v JOIN products p ON p.id = v.product_id "
-                + "WHERE p.league_team_code IS NULL ORDER BY v.id LIMIT 1").query(UUID.class).single();
+                + "WHERE NOT p.customisable AND p.active ORDER BY v.id LIMIT 1").query(UUID.class).single();
         jdbc.sql("UPDATE product_variants SET stock = 5 WHERE id = :id").param("id", variant).update();
         var jwt = decoder.decode(auth.register(new AuthController.Register("admin-test@example.com", "password123", "Test")).token());
         var user = UUID.fromString(jwt.getSubject());

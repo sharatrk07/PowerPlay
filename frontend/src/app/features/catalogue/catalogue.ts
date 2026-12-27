@@ -1,14 +1,15 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
-import { CATEGORY_LIST, ProductPage, TEAM_LIST } from '../../core/catalogue.models';
+import { CATEGORY_LIST, ProductPage } from '../../core/catalogue.models';
+import { LeagueTeam } from '../../core/league.models';
 import { ProductCard } from '../../shared/product-card/product-card';
 
 const PRICES: Record<string, { label: string; params: Record<string, number> }> = {
-  budget: { label: 'Under ₹500', params: { maxPrice: 500 } },
-  low: { label: 'Under ₹1,000', params: { maxPrice: 999 } },
-  mid: { label: '₹1,000 to ₹2,000', params: { minPrice: 1000, maxPrice: 2000 } },
-  high: { label: 'Above ₹2,000', params: { minPrice: 2001 } },
+  pocket: { label: 'Under ₹300', params: { maxPrice: 299 } },
+  budget: { label: '₹300 to ₹999', params: { minPrice: 300, maxPrice: 999 } },
+  mid: { label: '₹1,000 to ₹1,999', params: { minPrice: 1000, maxPrice: 1999 } },
+  high: { label: '₹2,000 and above', params: { minPrice: 2000 } },
 };
 
 @Component({
@@ -29,7 +30,14 @@ export class Catalogue {
   page = input<string>();
 
   readonly categories = CATEGORY_LIST;
-  readonly teams = TEAM_LIST;
+  private league = httpResource<LeagueTeam[]>(() => '/api/v1/league');
+  private teams = computed(() => (this.league.hasValue() ? this.league.value() : []));
+  readonly countries = computed(() =>
+    [
+      { code: 'IN', name: 'India' },
+      { code: 'AU', name: 'Australia' },
+    ].map((c) => ({ ...c, teams: this.teams().filter((t) => t.country === c.code) })),
+  );
   readonly sizes = ['S', 'M', 'L', 'XL', 'XXL', 'SH', 'LH', 'ONE'];
   readonly prices = Object.entries(PRICES);
   readonly pageSize = 12;
@@ -39,7 +47,7 @@ export class Catalogue {
     this.q()
       ? `Results for "${this.q()}"`
       : [
-          TEAM_LIST.find((t) => t.code === this.team())?.name,
+          this.teams().find((t) => t.code === this.team())?.name,
           CATEGORY_LIST.find((c) => c.code === this.category())?.name,
         ]
           .filter(Boolean)

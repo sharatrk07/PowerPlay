@@ -13,9 +13,10 @@
 |---|---|---|---|
 | POST /auth/register | public | email, password, name | 201 token |
 | POST /auth/login | public | email, password | 200 token |
-| GET /products | public | category, team, animeTheme, colour, size, fit, minPrice, maxPrice, q, sort | 200 list |
+| GET /products | public | category, team, colour, size, fit, minPrice, maxPrice, q, sort (newest, cheapest, dearest) | 200 list |
 | GET /products/{id} | public | | 200 product, variants, images |
-| GET /teams, /categories | public | | 200 list |
+| GET /categories | public | | 200 list |
+| GET /league | public | | 200 teams (country IN or AU) with their players |
 | POST /designs | user | productId, design JSON | 201 id, pricePaise |
 | GET /designs/{id} | owner | | 200 design |
 | GET /cart | user | | 200 cart with current prices |
@@ -78,17 +79,18 @@ CREATE TABLE addresses (
   line1 TEXT NOT NULL, line2 TEXT, city TEXT NOT NULL,
   state TEXT NOT NULL, pincode TEXT NOT NULL
 );
-CREATE TABLE teams (
+-- the 18 T20 teams; country keeps India and Australia apart
+CREATE TABLE league_teams (
   code TEXT PRIMARY KEY, name TEXT NOT NULL,
-  primary_colour TEXT NOT NULL, secondary_colour TEXT NOT NULL
+  country TEXT NOT NULL CHECK (country IN ('IN', 'AU')),
+  primary_colour TEXT NOT NULL, second_colour TEXT NOT NULL -- plus the kit colours and crest
 );
 CREATE TABLE categories (code TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE products (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
   category_code TEXT NOT NULL REFERENCES categories(code),
-  team_code TEXT REFERENCES teams(code),
-  anime_theme TEXT,
+  league_team_code TEXT REFERENCES league_teams(code),
   price_paise INT NOT NULL CHECK (price_paise > 0),
   attributes JSONB NOT NULL DEFAULT '{}',
   customisable BOOLEAN NOT NULL DEFAULT false,
@@ -97,7 +99,7 @@ CREATE TABLE products (
   search TSVECTOR GENERATED ALWAYS AS
     (to_tsvector('english', name || ' ' || description)) STORED
 );
-CREATE INDEX products_filter_idx ON products (category_code, team_code, price_paise) WHERE active;
+CREATE INDEX products_filter_idx ON products (category_code, league_team_code, price_paise) WHERE active;
 CREATE INDEX products_search_idx ON products USING GIN (search);
 CREATE INDEX products_attr_idx ON products USING GIN (attributes);
 CREATE TABLE product_variants (
@@ -188,7 +190,7 @@ CREATE TABLE deal_rules (
 CREATE TABLE active_deals (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   rule_id UUID NOT NULL REFERENCES deal_rules(id),
-  team_code TEXT NOT NULL REFERENCES teams(code),
+  team_code TEXT NOT NULL REFERENCES league_teams(code),
   status TEXT NOT NULL CHECK (status IN ('ACTIVE','ENDED')),
   starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
   units_sold INT NOT NULL DEFAULT 0

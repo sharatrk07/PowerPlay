@@ -1,23 +1,37 @@
 <section class="hero">
   <div>
     <p class="kicker">NEW SEASON</p>
-    <h1>Six teams.<br>One pitch.</h1>
-    <p>Cricket gear with original anime-style crests.</p>
+    <h1>18 teams.<br>One store.</h1>
+    <p>Jerseys, gear and accessories for every T20 team, from ₹99 stickers to pro willow bats.</p>
     <a class="btn light" routerLink="/shop">Shop the collection</a>
   </div>
   <div class="hero-art">
-    <img src="/art/shinobi-jacket.svg" alt="Shinobi track jacket">
-    <img src="/art/kitsune-jersey.svg" alt="Kitsune home jersey">
-    <img src="/art/oni-manga.svg" alt="Oni manga panel tee">
+    <img src="/gear/thunder-jacket.svg" alt="Chennai Thunder track jacket">
+    <img src="/gear/blaze-fanjersey.svg" alt="Bengaluru Blaze fan jersey">
+    <img src="/gear/sabres-hoodie.svg" alt="Sydney Sabres hoodie">
   </div>
 </section>
 
-<h2 class="title">Shop by <span>team</span></h2>
-<div class="tiles">
-  @for (t of teams; track t.code) {
-    <a class="tile" routerLink="/shop" [queryParams]="{ team: t.code }">
-      <img [src]="'/art/' + t.code + '-jersey.svg'" alt="">{{ t.name }}
-    </a>
+<h2 class="title">Choose your <span>league</span></h2>
+<div class="leagues">
+  @for (l of leagues; track l.country) {
+    <section class="league" [class]="'league ' + l.theme" [attr.aria-label]="l.name">
+      <a class="league-head" routerLink="/t20" [queryParams]="l.query">
+        <img [src]="l.badge" alt="" width="112" height="112">
+        <span>
+          <strong>{{ l.name }}</strong>
+          <small>{{ l.line }}</small>
+          <em>Enter the league →</em>
+        </span>
+      </a>
+      <div class="teams">
+        @for (t of teamsOf(l.country); track t.code) {
+          <a [routerLink]="['/t20', t.code]">
+            <img [src]="'/gear/' + t.code + '-fanjersey.svg'" alt="" loading="lazy">{{ t.name }}
+          </a>
+        }
+      </div>
+    </section>
   }
 </div>
 
@@ -30,7 +44,7 @@
   }
 </div>
 
-<h2 class="title">New <span>arrivals</span></h2>
+<h2 class="title">From the <span>store</span></h2>
 @if (latest.hasValue()) {
   <div class="grid">
     @for (p of latest.value().items; track p.id) { <app-product-card [product]="p" /> }

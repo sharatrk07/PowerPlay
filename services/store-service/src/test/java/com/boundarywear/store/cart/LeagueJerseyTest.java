@@ -40,7 +40,7 @@ class LeagueJerseyTest {
     private UUID jerseyVariant() {
         return jdbc.sql("""
                 SELECT v.id FROM product_variants v JOIN products p ON p.id = v.product_id
-                WHERE p.league_team_code = 'blaze' AND v.size = 'M'""")
+                WHERE p.league_team_code = 'blaze' AND p.customisable AND v.size = 'M'""")
             .query(UUID.class).single();
     }
 

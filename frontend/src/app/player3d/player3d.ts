@@ -17,8 +17,6 @@ export interface Kit {
   primary: string; second: string; dark: string; trim: string; sleeve: string;
   collar: string; ink: string; accent: string; skin: string; hair: string; eye: string;
   shortName: string; crestPath: string;
-  /** Set for the anime store: cel shading, ink outline, a tidy cut and the product's own jersey art. */
-  anime?: { hair: Hair; front: HTMLImageElement; back: HTMLImageElement };
 }
 
 const PARS = /* glsl */ `
@@ -157,10 +155,8 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   const joints = new Uint8Array(bytes(n * 4));
   const blink = millis(n * 3);
   const index = new Uint16Array(bytes(meta.tris * 6));
-  // Anime eyes: open up the face around each eye, lids, lashes and blink together.
-  // players have warm skin, combed hair, a slight smile and moving eyes; anime characters stay drawn
-  const refined = !kit.anime;
-  const grow = kit.anime ? .42 : .14;
+  // Open up the face a little around each eye; lids, lashes and blink move with it.
+  const grow = .14;
   const widen = (pos: ArrayLike<number> & { [i: number]: number }, move: ArrayLike<number> & { [i: number]: number }) => {
     for (let i = 0; i < pos.length; i += 3) for (const [ex, ey, ez] of meta.eyes) {
       const dx = pos[i] - ex, dy = pos[i + 1] - ey;
@@ -196,7 +192,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   }
   const near = (dx: number, dy: number, wide: number, tall: number) => Math.exp(-((dx / wide) ** 2) - (dy / tall) ** 2);
   const smile = new Float32Array(position.length);
-  for (let i = 0; i < position.length && refined; i += 3) {
+  for (let i = 0; i < position.length; i += 3) {
     const x = position[i] - mouthX, y = position[i + 1] - mouthY;
     if (position[i + 2] < mouthZ - .55) continue;
     // lips meet in the middle
@@ -209,18 +205,7 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   geometry.morphAttributes['position'] = [new THREE.BufferAttribute(blink, 3), new THREE.BufferAttribute(smile, 3)];
   geometry.morphTargetsRelative = true;
 
-  const anime = kit.anime;
-  const style = anime ? { hair: anime.hair, beard: 0, tache: 0, goatee: 0, brow: 1.15 } : meta.style;
-  // a soft two-tone ramp: flat, clean light like a drawn character, with no hard patches
-  const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 196, 196, 196, 255, 244, 244, 244, 255, 255, 255, 255, 255]), 4, 1);
-  ramp.magFilter = ramp.minFilter = THREE.LinearFilter;
-  ramp.needsUpdate = true;
-  /** Puts the torso part of a product picture (400 x 400) onto the print area. */
-  const artwork = (g: CanvasRenderingContext2D, image: HTMLImageElement) => {
-    const kx = 512 / 168, ky = 512 / 236;
-    g.drawImage(image, -116 * kx, -98 * ky, 400 * kx, 400 * ky);
-  };
-
+  const style = meta.style;
   const name = { text: '', num: '' };
   const lettering = (g: CanvasRenderingContext2D, text: string, y: number, size: number) => {
     g.font = `700 ${size}px Impact, 'Arial Narrow', 'Arial Black', sans-serif`;
@@ -231,12 +216,10 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     g.fillText(text, 256, y, 400);
   };
   const back = printTexture(g => {
-    if (anime) return artwork(g, anime.back);
     lettering(g, name.text, 130, name.text.length > 7 ? 60 : 76);
     lettering(g, name.num, 335, 210);
   });
   const front = printTexture(g => {
-    if (anime) return artwork(g, anime.front);
     lettering(g, kit.shortName, 198, 64);
     g.save();
     g.translate(-106, 0);
@@ -261,10 +244,10 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
     uMouth: { value: new THREE.Vector3(...meta.mouth) }, uEyeY: { value: eyeY }, uEyeX: { value: meta.eyes[0][0] },
     uWide: { value: Math.abs(meta.bones.find(b => b.name === 'uarmL')!.pos[0]) / 2.09 },
     uFoot: { value: Math.abs(meta.feet[0].x) }, uBeard: { value: style.beard }, uTache: { value: style.tache },
-    uGoatee: { value: style.goatee }, uBrow: { value: style.brow }, uRefined: { value: refined ? 1 : 0 }, uPhoto: { value: anime ? 0 : 1 }, uFace: { value: faceTexture(meta.face.map) },
+    uGoatee: { value: style.goatee }, uBrow: { value: style.brow }, uRefined: { value: 1 }, uPhoto: { value: 1 }, uFace: { value: faceTexture(meta.face.map) },
     uFaceZ: { value: meta.face.z }, uFaceY0: { value: meta.face.y0 }, uFaceY1: { value: meta.face.y1 }, uWaist: { value: meta.waist }, uAnkle: { value: meta.ankle }, uNeckY: { value: meta.neck[1] }, uNeckZ: { value: meta.neck[2] },
   };
-  const skin = anime ? new THREE.MeshToonMaterial({ gradientMap: ramp }) : new THREE.MeshStandardMaterial({ roughness: .6 });
+  const skin = new THREE.MeshStandardMaterial({ roughness: .6 });
   skin.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -295,25 +278,11 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   object.add(mesh);
-  if (anime) {
-    // ink outline: the same body again, slightly swollen and seen from the inside
-    const ink = new THREE.MeshBasicMaterial({ color: '#140f24', side: THREE.BackSide });
-    ink.onBeforeCompile = shader => {
-      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>\nbool face = position.y > ${meta.neck[1].toFixed(2)} + .5;\ntransformed += normal * (face ? 0. : .019);`);
-    };
-    const outline = new THREE.SkinnedMesh(geometry, ink);
-    outline.bind(mesh.skeleton, mesh.bindMatrix);
-    outline.frustumCulled = false;
-    outline.morphTargetInfluences = mesh.morphTargetInfluences;
-    object.add(outline);
-  }
-
   const bone = (id: string) => bones[meta.bones.findIndex(b => b.name === id)];
   const rest = (id: string) => new THREE.Vector3(...(meta.bones.find(b => b.name === id)!.pos as [number, number, number]));
   const head = bone('head'), headAt = rest('head');
 
-  // Hair is a second skin over the scalp, thickest on top with a swept-up front.
+  // Hair is a second skin over the scalp, under the combed locks.
   const normal = geometry.getAttribute('normal');
   const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
   const scalp = (i: number) => {
@@ -327,14 +296,10 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   };
   const hairPos: number[] = [], lift: number[] = [];
   for (let i = 0; i < n; i++) {
-    const depth = scalp(i), x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2];
-    const top = smooth(eyeY + .5, meta.height, y), quiff = top * smooth(.1, 1.1, z);
-    const sides = .016 + .024 * smooth(eyeY, eyeY + .6, y);
-    lift[i] = depth < 0 ? -.03 : sides * smooth(0, .15, depth) + (top * .09 + quiff * .05) * smooth(0, .5, depth);
-    if (refined) lift[i] = depth < 0 ? -.03 : .06 * smooth(0, .2, depth);
-    else if (depth > 0) lift[i] *= CUTS[style.hair].cap;
-    hairPos.push(x + normal.getX(i) * lift[i], y + normal.getY(i) * lift[i] + (refined ? 0 : quiff) * .04 * smooth(0, .3, depth),
-      z + normal.getZ(i) * lift[i]);
+    const depth = scalp(i);
+    lift[i] = depth < 0 ? -.03 : .06 * smooth(0, .2, depth);
+    hairPos.push(position[i * 3] + normal.getX(i) * lift[i], position[i * 3 + 1] + normal.getY(i) * lift[i],
+      position[i * 3 + 2] + normal.getZ(i) * lift[i]);
   }
   const hairIndex: number[] = [];
   for (let t = 0; t < index.length; t += 3) {
@@ -345,24 +310,22 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   hairGeometry.setAttribute('position', new THREE.Float32BufferAttribute(hairPos, 3));
   hairGeometry.setIndex(hairIndex);
   hairGeometry.computeVertexNormals();
-  const hairMaterial = anime ? new THREE.MeshToonMaterial({ color: kit.hair, gradientMap: ramp })
-    : new THREE.MeshStandardMaterial({ color: kit.hair, roughness: .65 });
+  const hairMaterial = new THREE.MeshStandardMaterial({ color: kit.hair, roughness: .65 });
   hairMaterial.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float strand = fract(sin(floor((vRest.x + .35 * sin(vRest.z * 3.)) * 34.) * 91.7) * 4375.5);
-        diffuseColor.rgb *= ${anime ? '1.' : '.7 + .9 * strand * strand'};`);
+        diffuseColor.rgb *= .7 + .9 * strand * strand;`);
   };
   const hair = new THREE.Mesh(hairGeometry, hairMaterial);
   hair.position.copy(headAt).negate();
   head.add(hair);
   const [sweep, lean, long] = TRIMS[style.hair] ?? TRIMS.quiff!;
   const locks = new THREE.Mesh(
-    makeLocks(hairPos, hairIndex, i => scalp(i), meta.height, eyeY, anime ? groomed(CUTS[style.hair]) : straight(sweep, lean, long), anime ? kit.hair : undefined),
-    anime ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }));
+    makeLocks(hairPos, hairIndex, scalp, meta.height, eyeY, straight(sweep, lean, long)),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }));
   locks.position.copy(hair.position);
   locks.castShadow = true;
   head.add(locks);
@@ -408,16 +371,15 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
 
   const ball = new THREE.SphereGeometry(meta.eyeR * 1.02, 32, 20);
   const white = new THREE.MeshStandardMaterial({ color: '#f6f1ec', roughness: .2 });
-  const iris = new THREE.MeshStandardMaterial({ color: kit.eye, roughness: .12, emissive: refined ? kit.eye : '#000000', emissiveIntensity: .35 });
+  const iris = new THREE.MeshStandardMaterial({ color: kit.eye, roughness: .12, emissive: kit.eye, emissiveIntensity: .35 });
   const pupil = new THREE.MeshStandardMaterial({ color: '#0a0604', roughness: .08 });
   const glint = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const eyes: THREE.Mesh[] = [];
   for (const at of meta.eyes) {
     const eye = new THREE.Mesh(ball, white);
     eye.position.set(at[0], at[1], at[2]).sub(headAt);
-    if (anime) eye.scale.set(1.18, 1.28, 1.05);
-    else eye.scale.set(1.04, 1.1, 1.01);
-    for (const [size, material, lift] of [[anime ? .72 : .66, iris, .002], [anime ? .36 : .3, pupil, .005]] as const) {
+    eye.scale.set(1.04, 1.1, 1.01);
+    for (const [size, material, lift] of [[.66, iris, .002], [.3, pupil, .005]] as const) {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(meta.eyeR * 1.02 + lift, 24, 8, 0, Math.PI * 2, 0, size), material);
       cap.rotation.x = Math.PI / 2;
       eye.add(cap);
@@ -526,7 +488,6 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
         m.geometry?.dispose();
         (m.material as THREE.Material | undefined)?.dispose();
       });
-      ramp.dispose();
       back.texture.dispose();
       front.texture.dispose();
     },
@@ -535,76 +496,12 @@ export function createPlayer(meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
 
 type Hair = 'crop' | 'flow' | 'pompadour' | 'fauxhawk' | 'undercut' | 'spikes' | 'quiff' | 'lowquiff' | 'crew' | 'partright' | 'sidepart' | 'buzz' | 'curly' | 'slick' | 'long' | 'mohawk' | 'fringe' | 'bun' | 'spiky';
 
-// Each style says how long a lock is, how far it stands off the head, which way it is combed,
-// how quickly it bends back, how much it curls, and how thick the skin-tight layer under it is.
+// How long a lock is, how far it stands off the head and which way it is combed.
 interface Cut {
   count: number; cap: number;
   lock(top: number, front: number, root: THREE.Vector3, random: () => number):
     { length: number; rise: number; flow: [number, number, number]; bend?: number; curl?: number; width?: number; hug?: number } | null;
 }
-const faded = (p: THREE.Vector3, t: number) => Math.abs(p.x) > .52 && t < .75;
-const FADE = { length: .055, rise: .08, flow: [0, -1, -.3] as [number, number, number], width: .03 };
-
-const CUTS: Record<Hair, Cut> = {
-  crop: { count: 3600, cap: 1.2, lock: (t, f, p, r) => faded(p, t) ? FADE :
-    ({ length: .12 + t * .22, rise: .12 + .1 * r(), flow: [(r() - .5) * .5, -.25, 1], width: .055, hug: .05 + t * .09 }) },
-  flow: { count: 3800, cap: 1.4, lock: (t, f, p) => {
-    const side = p.x < -.1 ? -1 : 1;
-    return { length: .2 + t * .6, rise: .03 + t * .1 + f * .2, flow: [side * (.25 + f * .4), -.55 * (1 - t), -1], width: .065, hug: .05 + t * .1 + f * .08 };
-  } },
-  pompadour: { count: 3600, cap: 1, lock: (t, f, p) => faded(p, t) ? FADE :
-    ({ length: .16 + t * .6 + f * .3, rise: .02 + t * .16 + f * .55, flow: [-p.x * .1, -.3 * (1 - t), -1], bend: .34 }) },
-  fauxhawk: { count: 3600, cap: .9, lock: (t, f, p, r) => faded(p, t) ? FADE :
-    ({ length: .12 + t * .3 * Math.max(.45, 1 - Math.abs(p.x)) + f * .08, rise: .08 + t * .45 * Math.max(.2, 1 - Math.abs(p.x) * 1.1) + f * .15,
-      flow: [-p.x * .7, -.35 * (1 - t), -.8 + (r() - .5) * .2], bend: .22, width: .07 }) },
-  undercut: { count: 3800, cap: .8, lock: (t, f, p) => faded(p, t) ? FADE :
-    ({ length: .15 + t * .7, rise: .02 + t * .14 + f * .2, flow: [t * 1.5, -.4 * (1 - t), -.8], width: .065, hug: .07 + t * .16 }) },
-  spikes: { count: 3000, cap: 1.2, lock: (t, f, p, r) => faded(p, t) ? FADE :
-    ({ length: .12 + t * .22 + .1 * r(), rise: .5 + t * .5, flow: [(r() - .5) * .7, -.2, .5 - f * .5 + (r() - .5) * .4], bend: .06, width: .075 }) },
-  quiff: { count: 3000, cap: 1, lock: (t, f, _, r) =>
-    ({ length: .1 + t * .46 + f * .22, rise: .01 + t * .14 + f * .36, flow: [-.45 * t + (r() - .5) * .3, -.65 * (1 - t), -1] }) },
-  lowquiff: { count: 3200, cap: 1, lock: (t, f) =>
-    ({ length: .1 + t * .42 + f * .14, rise: .01 + t * .08 + f * .2, flow: [.25 * t, -.65 * (1 - t), -1], hug: .05 + t * .1 + f * .12 }) },
-  crew: { count: 3400, cap: 1.3, lock: (t, f) =>
-    ({ length: .08 + t * .2 + f * .08, rise: .08 + f * .2, flow: [0, -.8 * (1 - t), -.6 + f * 1.2], width: .045, hug: .03 + t * .07 }) },
-  partright: { count: 3200, cap: 1, lock: (t, f, p) => {
-    const parted = p.x < -.34;
-    return { length: .12 + t * (parted ? .25 : .7), rise: .01 + t * .08 + f * .07,
-      flow: [t * (parted ? -1.4 : 1.5), -.7 * (1 - t), -.45], width: .06, hug: .05 + t * .12 };
-  } },
-  sidepart: { count: 3200, cap: 1, lock: (t, f, p) => {
-    const parted = p.x > .34;
-    return { length: .12 + t * (parted ? .25 : .75), rise: .01 + t * .09 + f * .08,
-      flow: [t * (parted ? 1.4 : -1.5), -.7 * (1 - t), -.45], width: .06, hug: .06 + t * .14 };
-  } },
-  buzz: { count: 2600, cap: 1.5, lock: (_t, _f, _p, r) =>
-    ({ length: .06 + .03 * r(), rise: .35, flow: [r() - .5, -.6, -.6], width: .035 }) },
-  curly: { count: 3200, cap: 5, lock: (t, _f, _p, r) => t < .25 ? { length: .12, rise: .2, flow: [r() - .5, -1, 0] }
-    : { length: .24 + .1 * r(), rise: .9, flow: [r() - .5, r() - .5, r() - .5], bend: .1, curl: .06, width: .085 } },
-  slick: { count: 3600, cap: 1.3, lock: t =>
-    ({ length: .2 + t * .75, rise: .02 + t * .1, flow: [0, -.55 * (1 - t), -1], width: .075, hug: .03 + t * .1 }) },
-  // middle parting, falling past the ears to the neck
-  long: { count: 4200, cap: 2, lock: (t, _f, p, r) => {
-    const side = p.x < 0 ? -1 : 1;
-    return { length: .7 + t * .7 + .2 * r(), rise: .08 + t * .1, flow: [side * (.3 + t), -.8, p.z > .7 ? -1 : -.35],
-      bend: .1, width: .08, hug: .08 + t * .1 };
-  } },
-  mohawk: { count: 3600, cap: .5, lock: (t, _f, p, r) => Math.abs(p.x) > .34
-    ? { length: .05, rise: .1, flow: [0, -1, -.2], width: .03 }
-    : { length: .25 + t * .42 * (1 - Math.abs(p.x)) + .08 * r(), rise: 1.3, flow: [-p.x, 0, -.5], bend: .1 } },
-  fringe: { count: 3400, cap: 1.6, lock: (t, _f, p, r) =>
-    ({ length: .14 + t * .55, rise: .06 + t * .06, flow: [(r() - .5) * .5 + .35, -.55, t > .4 && p.z > -.2 ? 1 : -.5], width: .065 }) },
-  bun: { count: 2200, cap: 1.2, lock: (t, _f, p) => Math.abs(p.x) > .5 && t < .7 ? { length: .06, rise: .1, flow: [0, -1, 0], width: .03 }
-    : { length: .25 + t * .55, rise: .04, flow: [-p.x * .5, .1, -1], width: .07, hug: .05 } },
-  spiky: { count: 2600, cap: 1.2, lock: (t, _f, _p, r) => t < .2 ? { length: .1, rise: .15, flow: [0, -1, -.3] }
-    : { length: .2 + t * .34 + .14 * r(), rise: 1.5, flow: [(r() - .5) * 1.6, 0, (r() - .5) * 1.6], bend: .02, width: .1 } },
-};
-
-/** The same cut, combed neatly: broader locks that lie close to each other. */
-const groomed = (cut: Cut): Cut => ({ ...cut, count: Math.round(cut.count * 1.25), lock: (...at) => {
-  const lock = cut.lock(...at);
-  return lock && { ...lock, rise: lock.rise * .22, length: lock.length * .8, width: .115, hug: Math.min(lock.hug ?? .1, .16) };
-} });
 
 // The players all wear short straight hair. Each team's sweeps its own way:
 // [sideways, forward or back, length], picked by the style named in the body's file.
@@ -618,7 +515,7 @@ const straight = (sweep: number, back: number, long: number): Cut => ({
 });
 
 // Thousands of thin tapered locks, combed over the head according to the hairstyle.
-function makeLocks(skull: number[], triangles: number[], depth: (i: number) => number, height: number, eyeY: number, cut: Cut, tint?: string) {
+function makeLocks(skull: number[], triangles: number[], depth: (i: number) => number, height: number, eyeY: number, cut: Cut) {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const at = (i: number) => new THREE.Vector3(skull[i * 3], skull[i * 3 + 1], skull[i * 3 + 2]);
@@ -632,8 +529,8 @@ function makeLocks(skull: number[], triangles: number[], depth: (i: number) => n
   const centre = new THREE.Vector3(0, eyeY + .15, .25);
   const position: number[] = [], normal: number[] = [], colour: number[] = [], index: number[] = [];
   const tone = new THREE.Color();
-  const dark = tint ? new THREE.Color(tint).multiplyScalar(.92) : new THREE.Color('#070403');
-  const light = tint ? new THREE.Color(tint).multiplyScalar(1.18) : new THREE.Color('#30201a');
+  const dark = new THREE.Color('#070403');
+  const light = new THREE.Color('#30201a');
   const smooth = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
   for (let k = 0; k < cut.count; k++) {
     const pick = random() * total;
@@ -667,7 +564,7 @@ function makeLocks(skull: number[], triangles: number[], depth: (i: number) => n
       for (const sign of [-1, 1]) {
         position.push(shown.x + side.x * sign, shown.y + side.y * sign, shown.z + side.z * sign);
         normal.push(around.x, around.y, around.z);
-        const shine = tint ? .92 + .16 * f : .7 + .6 * f;
+        const shine = .7 + .6 * f;
         colour.push(tone.r * shine, tone.g * shine, tone.b * shine);
       }
       point.addScaledVector(direction, length / parts);

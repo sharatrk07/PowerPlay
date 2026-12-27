@@ -15,14 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/v1/products")
 public class ProductController {
-    public record Filter(String category, String team, String animeTheme, String colour, String size,
+    public record Filter(String category, String team, String colour, String size,
                   String fit, Integer minPrice, Integer maxPrice, String q, String sort,
                   Integer page, Integer pageSize) {}
 
     public record ProductPage(List<Map<String, Object>> items, int page, int pageSize, long total) {}
 
     private static final String COLUMNS =
-        "p.id, p.name, p.category_code, p.team_code, p.anime_theme, p.price_paise, p.customisable, "
+        "p.id, p.name, p.category_code, p.league_team_code AS team_code, "
+        + "(SELECT t.name FROM league_teams t WHERE t.code = p.league_team_code) AS team_name, p.price_paise, p.customisable, "
         + "(SELECT i.url FROM product_images i WHERE i.product_id = p.id ORDER BY i.position LIMIT 1) AS image_url";
 
     private final JdbcClient jdbc;
@@ -33,11 +34,11 @@ public class ProductController {
 
     @GetMapping
     public ProductPage list(Filter f) {
-        var where = new StringBuilder(" WHERE p.active AND p.league_team_code IS NULL");
+        // the printed home jersey is designed on its team's page, not sold from the list
+        var where = new StringBuilder(" WHERE p.active AND NOT (p.league_team_code IS NOT NULL AND p.customisable)");
         Map<String, Object> params = new HashMap<>();
         add(where, params, " AND p.category_code = :category", "category", f.category());
-        add(where, params, " AND p.team_code = :team", "team", f.team());
-        add(where, params, " AND p.anime_theme = :theme", "theme", f.animeTheme());
+        add(where, params, " AND p.league_team_code = ANY(string_to_array(:team, ','))", "team", f.team());
         add(where, params, " AND p.price_paise >= :min", "min",
             f.minPrice() == null ? null : f.minPrice() * 100L);
         add(where, params, " AND p.price_paise <= :max", "max",
@@ -58,7 +59,8 @@ public class ProductController {
 
         int page = f.page() == null ? 0 : Math.max(f.page(), 0);
         int pageSize = f.pageSize() == null ? 20 : Math.min(Math.max(f.pageSize(), 1), 100);
-        String order = "cheapest".equals(f.sort()) ? "p.price_paise, p.id" : "p.created_at DESC, p.id";
+        String order = "cheapest".equals(f.sort()) ? "p.price_paise, p.id"
+            : "dearest".equals(f.sort()) ? "p.price_paise DESC, p.id" : "p.created_at DESC, p.id";
         params.put("limit", pageSize);
         params.put("offset", (long) page * pageSize);
 

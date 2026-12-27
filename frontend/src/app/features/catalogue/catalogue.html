@@ -14,8 +14,9 @@
     <h2>Filter by</h2>
     <label>Sort
       <select #s (change)="set({ sort: s.value })">
-        <option value="newest" [selected]="sort() !== 'cheapest'">Newest</option>
+        <option value="newest" [selected]="!sort() || sort() === 'newest'">Newest</option>
         <option value="cheapest" [selected]="sort() === 'cheapest'">Price: low to high</option>
+        <option value="dearest" [selected]="sort() === 'dearest'">Price: high to low</option>
       </select>
     </label>
     <fieldset>
@@ -24,12 +25,18 @@
         <label><input type="radio" name="category" [checked]="category() === c.code" (change)="set({ category: c.code })"> {{ c.name }}</label>
       }
     </fieldset>
-    <fieldset>
-      <legend>Team</legend>
-      @for (t of teams; track t.code) {
-        <label><input type="radio" name="team" [checked]="team() === t.code" (change)="set({ team: t.code })"> {{ t.name }}</label>
-      }
-    </fieldset>
+    <label>Team
+      <select #t (change)="set({ team: t.value || null })">
+        <option value="">All 18 teams</option>
+        @for (c of countries(); track c.code) {
+          <optgroup [label]="c.name">
+            @for (x of c.teams; track x.code) {
+              <option [value]="x.code" [selected]="team() === x.code">{{ x.name }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </label>
     <fieldset>
       <legend>Size</legend>
       <div class="sizes">

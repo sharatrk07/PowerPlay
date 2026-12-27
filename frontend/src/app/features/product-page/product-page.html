@@ -5,29 +5,25 @@
   <div class="detail">
     <div class="gallery">
       <div class="thumbs">
-        @if (art()) {
-          <button class="wide" [class.on]="in3d()" [attr.aria-pressed]="in3d()" (click)="flat.set(false)">3D view</button>
-        }
         @for (i of product.value().images; track i.url; let n = $index) {
-          <button [class.on]="!in3d() && shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n); flat.set(true)"><img [src]="i.url" alt=""></button>
+          <button [class.on]="shown() === n" [attr.aria-label]="'Picture ' + (n + 1)" (click)="shown.set(n)"><img [src]="i.url" alt=""></button>
         }
       </div>
       <div class="panel main-shot">
-        @if (in3d()) {
-          <app-anime-viewer [art]="art()!" />
-        } @else {
-          <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
-        }
+        <img [src]="product.value().images[shown()]?.url" [alt]="product.value().name">
       </div>
     </div>
 
     <div class="buy">
       <section class="panel">
-        <span class="muted">{{ team(product.value().team_code) }}</span>
+        <a class="muted" [routerLink]="['/t20', product.value().team_code]">{{ product.value().team_name }}</a>
         <h1>{{ product.value().name }}</h1>
         <p>{{ product.value().description }}</p>
         <p class="price big">{{ product.value().price_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
         <span class="muted small">Inclusive of all taxes</span>
+        @if (product.value().category_code === 'jersey') {
+          <p><a class="print" [routerLink]="['/t20', product.value().team_code]">Want your name on it? Design the home jersey →</a></p>
+        }
       </section>
       <section class="panel">
         <strong>Select size</strong>
@@ -46,7 +42,7 @@
   </div>
 
   @if (related().length) {
-    <h2 class="title">More from <span>{{ team(product.value().team_code) }}</span></h2>
+    <h2 class="title">More from <span>{{ product.value().team_name }}</span></h2>
     <div class="grid">
       @for (p of related(); track p.id) { <app-product-card [product]="p" /> }
     </div>

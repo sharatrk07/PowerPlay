@@ -120,10 +120,10 @@ public class CartController {
      */
     private UUID design(UUID user, Add body) {
         var product = jdbc.sql("""
-                SELECT p.id, p.league_team_code FROM product_variants v
+                SELECT p.id, p.league_team_code, p.customisable FROM product_variants v
                 JOIN products p ON p.id = v.product_id WHERE v.id = :id""")
             .param("id", body.variantId()).query().listOfRows().stream().findFirst().orElseThrow(this::notFound);
-        boolean league = product.get("league_team_code") != null;
+        boolean league = product.get("league_team_code") != null && Boolean.TRUE.equals(product.get("customisable"));
         boolean printed = body.name() != null && !body.name().isBlank() && body.number() != null;
         if (!league) {
             if (body.name() != null || body.number() != null) {

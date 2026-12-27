@@ -1,11 +1,17 @@
+<div class="arena" [class]="'arena ' + current().theme">
 <section class="banner">
-  <p>{{ australia() ? 'Six cities. Eight captains.' : 'Ten cities. Ten captains.' }}</p>
-  <h1>T20 <span>League</span></h1>
-  <p>Pick your team, then put your name and number on the jersey.</p>
+  <img [src]="current().badge" alt="" width="150" height="150">
+  <div>
+    <p>{{ current().line }}</p>
+    <h1>{{ australia() ? 'Australia' : 'India' }} <span>T20 League</span></h1>
+    <p>Pick your team, then put your name and number on the jersey.</p>
+  </div>
 </section>
-<nav class="countries" aria-label="Choose a country">
-  <a routerLink="/t20" [class.on]="!australia()" [attr.aria-current]="australia() ? null : 'page'">India · 10</a>
-  <a routerLink="/t20" [queryParams]="{ country: 'au' }" [class.on]="australia()" [attr.aria-current]="australia() ? 'page' : null">Australia · 8</a>
+<nav class="countries" aria-label="Choose a league">
+  <a routerLink="/t20" class="theme-in" [class.on]="!australia()" [attr.aria-current]="australia() ? null : 'page'">
+    <img src="/leagues/india-badge.svg" alt="" width="34" height="34">India · 10</a>
+  <a routerLink="/t20" [queryParams]="{ country: 'au' }" class="theme-au" [class.on]="australia()" [attr.aria-current]="australia() ? 'page' : null">
+    <img src="/leagues/australia-badge.svg" alt="" width="34" height="34">Australia · 8</a>
 </nav>
 @if (league.error()) {
   <p role="alert">Could not load the teams. Please try again.</p>
@@ -26,3 +32,4 @@
     }
   </ul>
 }
+</div>

@@ -9,25 +9,22 @@ export type Stage = ReturnType<typeof createStage>;
 
 export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: ArrayBuffer, kit: Kit) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  // drawn characters keep their exact colours
-  renderer.toneMapping = kit.anime ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(22, 1, 1, 200);
-  const dim = kit.anime ? .62 : 1;
-  const refined = !kit.anime;
   const light = (colour: string, strength: number, x: number, y: number, z: number) => {
-    const l = new THREE.DirectionalLight(colour, strength * dim);
+    const l = new THREE.DirectionalLight(colour, strength);
     l.position.set(x, y, z);
     scene.add(l);
     return l;
   };
-  scene.add(new THREE.HemisphereLight('#fff4ea', '#2a2140', 1.15 * (kit.anime ? .85 : 1)));
+  scene.add(new THREE.HemisphereLight('#fff4ea', '#2a2140', 1.15));
   const key = light('#fff1e2', 2.3, -12, 24, 22);
   light('#cfd8ff', .7, 18, 14, 12);
-  light(kit.accent, refined ? .8 : 2.2, 14, 20, -20); // rim light in the team colour
-  if (refined) light('#ffe4d2', .5, -5, 15, 26); // a warm light for the face
+  light(kit.accent, .8, 14, 20, -20); // rim light in the team colour
+  light('#ffe4d2', .5, -5, 15, 26); // a warm light for the face
   light('#fff6ee', .55, 3, 16, 30); // soft fill, to keep the face clear
   light('#ffffff', .9, -16, 16, -16);
   key.castShadow = true;
@@ -61,10 +58,10 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
   };
   const aimCamera = () => {
     // Keep the whole player and podium in view on narrow screens as well.
-    const full = kit.anime ? Math.max(11.5, 8 / camera.aspect) : Math.max(TALLEST * 1.11, 9.5 / camera.aspect);
+    const full = Math.max(TALLEST * 1.11, 9.5 / camera.aspect);
     const tall = THREE.MathUtils.lerp(full, 4.3, zoom);
     const distance = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const middle = THREE.MathUtils.lerp(kit.anime ? meta.height - 4.6 : TALLEST / 2 - .35, meta.height - 1.15, zoom);
+    const middle = THREE.MathUtils.lerp(TALLEST / 2 - .35, meta.height - 1.15, zoom);
     camera.position.set(0, middle + 1.4 * (1 - zoom), distance);
     camera.lookAt(0, middle, 0);
   };
@@ -117,15 +114,15 @@ export function createStage(canvas: HTMLCanvasElement, meta: PlayerMeta, data: A
     player.object.position.y = .07 * (step1 + step2);
     const clock = elapsed / 1000;
     const settled = manual ? 1 : glide((elapsed - HOLD - TURN - FOLD) / 500);
-    const [gazeX, gazeY] = refined ? gaze(clock) : [0, 0];
+    const [gazeX, gazeY] = gaze(clock);
     player.pose({
       gazeX: settled * gazeX,
       gazeY: settled * gazeY,
       // a resting half smile that widens now and then
-      smile: refined ? .45 + .55 * settled * bell(clock, 8, 2.2, 2.6) : 0,
-      nod: refined ? settled * (.012 * Math.sin(clock * .8) + .03 * bell(clock, 8, 2.4, 1.2)) : 0,
+      smile: .45 + .55 * settled * bell(clock, 8, 2.2, 2.6),
+      nod: settled * (.012 * Math.sin(clock * .8) + .03 * bell(clock, 8, 2.4, 1.2)),
       // the shop characters keep their arms down, so the jersey is in full view
-      fold: kit.anime ? 0 : fold,
+      fold,
       step1,
       step2,
       breath: Math.sin(clock * 2.1),

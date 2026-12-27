@@ -22,12 +22,6 @@
   background: var(--surface);
   border: 2px solid var(--brand);
 }
-.thumbs button.wide {
-  padding: 10px 4px;
-  font-weight: 700;
-  font-size: 0.8rem;
-  color: var(--link);
-}
 .thumbs img {
   display: block;
   border-radius: 8px;
@@ -49,4 +43,8 @@
   .detail {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.print {
+  color: var(--link);
+  font-weight: 700;
 }

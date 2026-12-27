@@ -1,6 +1,24 @@
 :host {
   display: block;
 }
+.arena {
+  padding: 14px;
+  border-radius: 28px;
+  border: 2px solid var(--hot);
+  background: linear-gradient(180deg, #0000 0, var(--night) 340px), var(--scene) center top / max(100%, 640px) auto no-repeat, var(--night);
+  --text: #fff;
+  --muted: #c9cbe0;
+  --line: #ffffff30;
+  --surface: color-mix(in srgb, var(--night) 80%, #fff);
+  color: var(--text);
+}
+.top a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  border-color: var(--hot);
+}
 .top {
   display: flex;
   flex-wrap: wrap;
@@ -25,7 +43,7 @@
   padding: 12px;
   border-radius: 22px;
   color: #fff;
-  background: #0b0918;
+  background: color-mix(in srgb, var(--night) 70%, #000);
 }
 @media (min-width: 800px) {
   .custom {
@@ -92,7 +110,7 @@ aside {
   gap: 12px;
 }
 .panel {
-  background: #171432;
+  background: color-mix(in srgb, var(--night) 82%, #fff);
   border: 1px solid #ffffff1f;
   border-radius: 14px;
   padding: 12px;
@@ -193,4 +211,29 @@ h2 {
 .panel a {
   color: var(--a);
   font-weight: 700;
+}
+.gear {
+  margin-top: 28px;
+}
+.gear h2 {
+  font-size: 2rem;
+  letter-spacing: 0;
+  color: var(--text);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters select {
+  margin-left: auto;
+}
+.gear .title span {
+  color: var(--hot);
+}
+.filters button.on {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: #101028;
+  box-shadow: none;
 }

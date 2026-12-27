@@ -28,3 +28,15 @@ export interface LeagueTeam {
   players: LeaguePlayer[];
   sizes: { id: string; size: string; stock: number; price_paise: number }[];
 }
+
+/** The two leagues, always shown apart, each with its own artwork and colours. */
+export const LEAGUES = [
+  {
+    country: 'IN' as const, theme: 'theme-in', name: 'India T20 League', badge: '/leagues/india-badge.svg',
+    line: 'Ten cities. Ten captains.', query: {},
+  },
+  {
+    country: 'AU' as const, theme: 'theme-au', name: 'Australia T20 League', badge: '/leagues/australia-badge.svg',
+    line: 'Six cities. Eight captains.', query: { country: 'au' },
+  },
+];

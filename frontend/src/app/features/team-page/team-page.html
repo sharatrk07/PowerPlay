@@ -1,8 +1,10 @@
 @if (league.error()) {
   <p role="alert">Could not load the teams. Please try again.</p>
 } @else if (team(); as t) {
-  <nav class="top" aria-label="T20 League teams">
-    <a routerLink="/t20" [queryParams]="t.country === 'AU' ? { country: 'au' } : {}">← All teams</a>
+  <div class="arena" [class]="t.country === 'AU' ? 'arena theme-au' : 'arena theme-in'">
+  <nav class="top" aria-label="Teams in this league">
+    <a routerLink="/t20" [queryParams]="t.country === 'AU' ? { country: 'au' } : {}"><img [src]="t.country === 'AU' ? '/leagues/australia-badge.svg' : '/leagues/india-badge.svg'" alt="" width="30" height="30">
+      {{ t.country === 'AU' ? 'Australia' : 'India' }} T20 League</a>
     <span class="spacer"></span>
     <a [routerLink]="['/t20', neighbour(-1).code]">‹ {{ neighbour(-1).name }}</a>
     <a [routerLink]="['/t20', neighbour(1).code]">{{ neighbour(1).name }} ›</a>
@@ -55,6 +57,31 @@
       </div>
     </aside>
   </section>
+
+  <section class="gear" aria-labelledby="gear-title">
+    <h2 id="gear-title" class="title">{{ t.name }} <span>gear</span></h2>
+    <div class="filters">
+      <button type="button" [class.on]="!kind()" [attr.aria-pressed]="!kind()" (click)="kind.set('')">All</button>
+      @for (c of categories; track c.code) {
+        <button type="button" [class.on]="kind() === c.code" [attr.aria-pressed]="kind() === c.code" (click)="kind.set(c.code)">{{ c.name }}</button>
+      }
+      <select aria-label="Sort gear" #o (change)="order.set(o.value === 'dearest' ? 'dearest' : 'cheapest')">
+        <option value="cheapest" [selected]="order() === 'cheapest'">Price: low to high</option>
+        <option value="dearest" [selected]="order() === 'dearest'">Price: high to low</option>
+      </select>
+    </div>
+    @if (gear.error()) {
+      <p role="alert">Could not load the gear. Please try again.</p>
+    } @else if (gear.hasValue()) {
+      <p class="muted">{{ shown().length }} items</p>
+      <div class="grid">
+        @for (p of shown(); track p.id) { <app-product-card [product]="p" /> }
+      </div>
+    } @else {
+      <p>Loading gear…</p>
+    }
+  </section>
+  </div>
 } @else {
   <p>Loading teams…</p>
 }

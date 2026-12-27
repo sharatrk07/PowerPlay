@@ -26,7 +26,7 @@ public class LeagueController {
         var sizes = jdbc.sql("""
                 SELECT p.league_team_code, p.price_paise, v.id, v.size, v.stock
                 FROM products p JOIN product_variants v ON v.product_id = p.id
-                WHERE p.league_team_code IS NOT NULL AND p.active
+                WHERE p.league_team_code IS NOT NULL AND p.customisable AND p.active
                 ORDER BY array_position(ARRAY['S','M','L','XL','XXL'], v.size)""")
             .query().listOfRows().stream()
             .collect(Collectors.groupingBy(v -> (String) v.get("league_team_code")));

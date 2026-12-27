@@ -13,7 +13,7 @@ async function register(page) {
 test('a new shopper can order a product up to payment', async ({ page }) => {
   await register(page);
 
-  await page.goto('/shop?category=accessory');
+  await page.goto('/shop?category=tee');
   await page.locator('a.card').first().click();
   await page.locator('.sizes button:not([disabled])').first().click();
   await page.getByRole('button', { name: 'Add to cart' }).click();
@@ -52,7 +52,7 @@ test('the shop assistant finds products', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open shop assistant' }).click();
   await expect(page.getByText(/^Hi! I can find products/)).toBeVisible();
-  await page.getByLabel('Message').fill('kitsune jerseys under 2000');
+  await page.getByLabel('Message').fill('chennai tees under 1000');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText(/found: Kitsune jerseys/)).toBeVisible();
+  await expect(page.getByText(/found: Chennai Thunder tees/)).toBeVisible();
 });

@@ -15,7 +15,9 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
+import { CATEGORY_LIST, ProductPage } from '../../core/catalogue.models';
 import { LeagueTeam } from '../../core/league.models';
+import { ProductCard } from '../../shared/product-card/product-card';
 import type { Stage } from '../../player3d/stage';
 
 type View = 'front' | 'back' | 'face';
@@ -23,7 +25,7 @@ const VIEWS: View[] = ['front', 'back', 'face'];
 
 @Component({
   selector: 'app-team-page',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, ProductCard],
   templateUrl: './team-page.html',
   styleUrl: './team-page.css',
 })
@@ -48,6 +50,22 @@ export class TeamPage {
   /** What goes on the back: the buyer's own name, or the player's. */
   readonly printName = computed(() =>
     (this.typed().trim() || this.player().first_name).toUpperCase().slice(0, 10),
+  );
+
+  // The team's other products, under the 3D player
+  readonly categories = CATEGORY_LIST;
+  readonly kind = linkedSignal({ source: () => this.team()?.code, computation: () => '' });
+  readonly order = signal<'cheapest' | 'dearest'>('cheapest');
+  readonly gear = httpResource<ProductPage>(() => {
+    const team = this.team()?.code;
+    return team
+      ? { url: '/api/v1/products', params: { team, sort: this.order(), pageSize: 100 } }
+      : undefined;
+  });
+  readonly shown = computed(() =>
+    this.gear.hasValue()
+      ? this.gear.value().items.filter((p) => !this.kind() || p.category_code === this.kind())
+      : [],
   );
 
   readonly views = VIEWS;

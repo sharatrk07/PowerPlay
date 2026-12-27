@@ -4,6 +4,7 @@ import { Auth } from './core/auth';
 import { Chat } from './features/chat/chat';
 import { Icon } from './shared/icon/icon';
 import { CATEGORY_LIST } from './core/catalogue.models';
+import { LEAGUES } from './core/league.models';
 import { Theme } from './core/theme';
 
 @Component({
@@ -23,6 +24,7 @@ export class App {
     matrixParams: 'ignored',
     fragment: 'ignored',
   } as const;
+  readonly leagues = LEAGUES;
   open = signal(false); // the phone menu
 
   closeAfter(event: Event) {

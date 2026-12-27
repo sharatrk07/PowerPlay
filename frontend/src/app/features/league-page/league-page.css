@@ -1,31 +1,40 @@
 :host {
   display: block;
 }
-.banner {
-  position: relative;
-  overflow: hidden;
-  text-align: center;
+.arena {
+  padding: 14px;
+  border-radius: 28px;
+  border: 2px solid var(--hot);
   color: #fff;
-  border-radius: 24px;
-  padding: 34px 20px;
-  background: linear-gradient(120deg, #12102b, #3b1578, #8a1253, #12102b);
-  background-size: 300% 300%;
-  animation: drift 12s ease infinite;
+  background: radial-gradient(circle at 50% 420px, var(--deep), transparent 70%), var(--night);
 }
-.banner::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(115deg, transparent 0 60px, #ffffff0d 60px 90px);
-  animation: slide 6s linear infinite;
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 22px;
+  min-height: 380px;
+  padding: 24px 20px;
+  text-align: center;
+  border-radius: 20px;
+  background: var(--scene) center / cover no-repeat;
+  text-shadow: 0 2px 10px #000d;
+}
+.banner img {
+  filter: drop-shadow(0 8px 16px #000a);
+}
+.banner div {
+  padding: 10px 22px;
+  border-radius: 18px;
+  background: #0008;
 }
 .banner h1 {
   margin: 4px 0;
-  font: 900 italic clamp(52px, 10vw, 112px)/1 var(--head);
+  font: 900 italic clamp(40px, 7vw, 84px)/1 var(--head);
 }
 .banner h1 span {
-  color: #ffc24b;
+  color: var(--hot);
 }
 .banner p {
   margin: 0;
@@ -34,23 +43,26 @@
 }
 .countries {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 16px;
 }
 .countries a {
-  padding: 10px 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 22px 6px 8px;
   border-radius: 99px;
-  border: 2px solid currentColor;
+  border: 2px solid var(--hot);
+  background: var(--deep);
   font-weight: 800;
   text-transform: uppercase;
-  text-decoration: none;
-  color: inherit;
+  color: #fff;
 }
 .countries a.on {
-  background: #ffc24b;
-  border-color: #ffc24b;
-  color: #12102b;
+  background: var(--hot);
+  color: #101028;
 }
 .cards {
   list-style: none;
@@ -159,22 +171,7 @@ a:hover .player {
     transform: translateY(-4px);
   }
 }
-@keyframes drift {
-  50% {
-    background-position: 100% 50%;
-  }
-}
-@keyframes slide {
-  to {
-    transform: translateX(104px);
-  }
-}
-.banner::after {
-  left: -120px;
-}
 @media (prefers-reduced-motion: reduce) {
-  .banner,
-  .banner::after,
   .cards li,
   .player,
   .crest,

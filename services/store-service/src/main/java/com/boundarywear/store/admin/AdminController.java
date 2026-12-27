@@ -86,7 +86,7 @@ public class AdminController {
         return jdbc.sql("""
                 SELECT p.id, p.name, p.category_code, p.price_paise, p.active,
                        (SELECT coalesce(sum(v.stock), 0) FROM product_variants v WHERE v.product_id = p.id) AS stock
-                FROM products p WHERE p.name ILIKE :q ORDER BY p.name, p.id LIMIT 200""")
+                FROM products p WHERE p.name ILIKE :q ORDER BY p.active DESC, p.name, p.id LIMIT 1000""")
             .param("q", "%" + q.trim() + "%").query().listOfRows();
     }
 
