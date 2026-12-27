@@ -19,20 +19,34 @@ interface CartData {
     } @else if (cart.error()) {
       <p>Could not load your cart.</p>
     } @else if (cart.hasValue()) {
-      @for (i of cart.value().items; track i.id) {
-        <p class="row">
-          <span>{{ i.name }} ({{ i.size }}, {{ i.custom_name ? i.custom_name + ' ' + i.custom_number : i.colour }})</span>
-          <button aria-label="Decrease" [disabled]="i.quantity <= 1" (click)="change(i.id, i.quantity - 1)">-</button>
-          <span>{{ i.quantity }}</span>
-          <button aria-label="Increase" (click)="change(i.id, i.quantity + 1)">+</button>
-          <span>{{ i.price_paise * i.quantity / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-          <button (click)="remove(i.id)">Remove</button>
-        </p>
-      } @empty {
-        <p>Your cart is empty. <a routerLink="/shop">Browse products</a></p>
+      @if (cart.value().items.length) {
+        <div class="split">
+          <div class="column">
+            @for (i of cart.value().items; track i.id) {
+              <section class="panel cart-line">
+                <div class="grow">
+                  <strong>{{ i.name }}</strong><br>
+                  <span class="muted small">{{ i.size }}, {{ i.custom_name ? i.custom_name + ' ' + i.custom_number : i.colour }}</span>
+                </div>
+                <div class="stepper">
+                  <button aria-label="Decrease" [disabled]="i.quantity <= 1" (click)="change(i.id, i.quantity - 1)">-</button>
+                  <span>{{ i.quantity }}</span>
+                  <button aria-label="Increase" (click)="change(i.id, i.quantity + 1)">+</button>
+                </div>
+                <strong class="amount">{{ i.price_paise * i.quantity / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
+                <button (click)="remove(i.id)">Remove</button>
+              </section>
+            }
+          </div>
+          <aside class="panel">
+            <div class="line total"><span>Total</span><span>{{ cart.value().totalPaise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</span></div>
+            <span class="muted small">Inclusive of all taxes</span>
+            <a class="btn" routerLink="/checkout">Proceed to checkout</a>
+          </aside>
+        </div>
+      } @else {
+        <p class="panel">Your cart is empty. <a routerLink="/shop">Browse products</a></p>
       }
-      <h2>Total: {{ cart.value().totalPaise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</h2>
-      <p><a class="btn" routerLink="/checkout">Proceed to checkout</a></p>
       <p role="alert">{{ message() }}</p>
     } @else {
       <p>Loading...</p>

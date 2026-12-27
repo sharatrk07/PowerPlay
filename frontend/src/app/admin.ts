@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { STATUS_LABEL, StatusBadge } from './status';
 
 interface AdminOrder {
   id: number;
@@ -19,7 +20,7 @@ const NEXT: Record<string, string> = { PAID: 'SHIPPED', SHIPPED: 'DELIVERED' };
 
 @Component({
   selector: 'app-admin',
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, StatusBadge],
   template: `
     <h1>Admin</h1>
     <div class="row">
@@ -33,7 +34,7 @@ const NEXT: Record<string, string> = { PAID: 'SHIPPED', SHIPPED: 'DELIVERED' };
         <label>Show
           <select (change)="filter.set(status.value)" #status>
             <option value="">All orders</option>
-            @for (s of statuses; track s) { <option [value]="s">{{ s }}</option> }
+            @for (s of statuses; track s) { <option [value]="s">{{ label[s] }}</option> }
           </select>
         </label>
       </div>
@@ -41,7 +42,7 @@ const NEXT: Record<string, string> = { PAID: 'SHIPPED', SHIPPED: 'DELIVERED' };
         @for (o of orders.value(); track o.id) {
           <section class="panel admin-card">
             <div class="row">
-              <strong>Order {{ o.id }}</strong> <span class="badge">{{ o.status }}</span>
+              <strong>Order {{ o.id }}</strong> <app-status [status]="o.status" />
               <span class="spacer"></span>
               <strong>{{ o.total_paise / 100 | currency: 'INR' : 'symbol' : '1.0-0' }}</strong>
             </div>
@@ -96,6 +97,7 @@ export class AdminPage {
   private http = inject(HttpClient);
   readonly statuses = ['PAID', 'SHIPPED', 'DELIVERED', 'PENDING_PAYMENT', 'EXPIRED', 'REFUND_REQUIRED'];
   readonly next = NEXT;
+  readonly label = STATUS_LABEL;
   tab = signal<'orders' | 'products'>('orders');
   filter = signal('');
   query = signal('');

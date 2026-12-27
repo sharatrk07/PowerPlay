@@ -28,7 +28,7 @@ test('a new shopper can order a product up to payment', async ({ page }) => {
   await page.getByRole('button', { name: 'Deliver here' }).click();
 
   await expect(page).toHaveURL(/\/orders\/\d+$/);
-  await expect(page.getByText('PENDING_PAYMENT')).toBeVisible();
+  await expect(page.getByText('Waiting for payment')).toBeVisible();
   // Razorpay's own window is not automated; pay by hand to test that part
   await expect(page.getByRole('button', { name: /^Pay/ })).toBeVisible();
 });

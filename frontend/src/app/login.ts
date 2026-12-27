@@ -5,6 +5,7 @@ import { Auth } from './auth';
 @Component({
   selector: 'app-login',
   template: `
+    <section class="panel">
     <h1>{{ isNew() ? 'Create account' : 'Log in' }}</h1>
     <form class="stack" (submit)="$event.preventDefault(); submit(email.value, password.value, name?.value)">
       @if (isNew()) {
@@ -12,12 +13,13 @@ import { Auth } from './auth';
       }
       <input #email type="email" placeholder="Email" aria-label="Email" required>
       <input #password type="password" placeholder="Password (8+ characters)" aria-label="Password" required minlength="8">
-      <button type="submit">{{ isNew() ? 'Create account' : 'Log in' }}</button>
+      <button class="primary" type="submit">{{ isNew() ? 'Create account' : 'Log in' }}</button>
     </form>
     <p role="alert">{{ message() }}</p>
     <button (click)="isNew.set(!isNew()); message.set('')">
       {{ isNew() ? 'I already have an account' : 'Create a new account' }}
     </button>
+    </section>
   `,
 })
 export class Login {
