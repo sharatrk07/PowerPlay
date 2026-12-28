@@ -1,0 +1,16 @@
+# Public trial from your own computer: the public setup, reached through a zrok address
+# instead of the HTTPS server. Only the store website is shared.
+services:
+  share:
+    image: openziti/zrok2
+    restart: unless-stopped
+    user: "0"
+    environment:
+      HOME: /mnt
+      PFXLOG_NO_JSON: "true"
+    volumes:
+      - ${HOME}/.zrok2:/mnt/.zrok2
+    entrypoint: ["zrok2"]
+    command: ["share", "public", "http://web:80", "--headless", "-n", "public:${ZROK_NAME:?missing in .env}"]
+    depends_on: [web]
+    mem_limit: 128m

@@ -33,3 +33,22 @@ At duckdns.org, sign in, add a name and set its IP to the server's public IP.
 
 ## Try it on your own computer first
     bash deploy/rehearse.sh
+
+## Public trial from your own computer
+Needs zrok enabled and Razorpay test keys in `infra/compose/.env`.
+
+    bash deploy/trial.sh
+
+The address stays the same. In Razorpay (test mode) add a webhook for the printed address with the copied
+secret, events `payment.captured` and `order.paid`. The site is up only while this computer is awake and
+Docker is running. `bash deploy/trial.sh stop` closes the link; `docker compose up -d` brings back the
+development copy.
+
+## Version 2: future improvements
+- Ratings, comments and feedback on products.
+- Personal recommendations in a bar at the top of the home page ("Your Recommendations" or "Your Choices"),
+  based on what the user picks.
+- More realistic 3D animation and faces: better shape for the thighs and legs, properly aligned fingers,
+  and straight, smart hairstyles.
+
+Also planned for version 2: Match Centre, flash deals and team themes.

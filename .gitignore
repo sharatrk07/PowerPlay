@@ -8,3 +8,5 @@ test-results/
 playwright-report/
 __pycache__/
 quality-report.txt
+deploy/trial.env
+deploy/.trial-name-reserved
