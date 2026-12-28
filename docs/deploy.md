@@ -51,4 +51,4 @@ development copy.
 - More realistic 3D animation and faces: better shape for the thighs and legs, properly aligned fingers,
   and straight, smart hairstyles.
 
-Also planned for version 2: Match Centre, flash deals and team themes.
+Also planned for version 2: live scores with match details, and team themes.
